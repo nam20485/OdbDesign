@@ -101,9 +101,10 @@ namespace
 
 	// independent expectation for "yyyymmdd.hhmmss": the local-time fields
 	// read straight off the file, converted by the standard library. Only
-	// meaningful inside a ScopedUtcZone (see there); under UTC, tm_isdst
-	// has no effect, so this holds whether parse_timestamp lets mktime
-	// infer DST or not.
+	// meaningful inside a ScopedUtcZone (see there): under UTC, mktime gives
+	// the same result for tm_isdst 0 (what parse_timestamp sets today) and
+	// -1 (let mktime infer DST), so this holds either way. tm_isdst 1 would
+	// shift it by an hour.
 	std::chrono::system_clock::time_point expectedTimestamp(int year, int month, int day,
 		int hour, int minute, int second)
 	{
@@ -202,10 +203,11 @@ TEST(MiscInfoFileTests, Parse_Timestamps_MatchIndependentMktimeExpectation)
 		std::chrono::duration_cast<std::chrono::seconds>(expectedSave.time_since_epoch()).count());
 }
 
-TEST(MiscInfoFileTests, Parse_UnknownAttribute_WarnedAndSkipped)
+TEST(MiscInfoFileTests, Parse_UnknownAttribute_SkippedWithoutFailing)
 {
-	// unknown keys are logged, not fatal (parser comment: "DO NOT fail
-	// parsing on unknown attributes")
+	// unknown keys are tolerated, not fatal (parser comment: "DO NOT fail
+	// parsing on unknown attributes"). (The parser also logs them; the log
+	// line is not asserted here, so the name does not claim it.)
 	const auto dir = writeInfo(
 		"MYSTERY_FIELD=42\n"
 		"JOB_NAME=still-parses\n", "unknown_attr");

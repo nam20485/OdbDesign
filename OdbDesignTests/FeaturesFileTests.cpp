@@ -29,6 +29,7 @@
 #include <limits>
 #include <map>
 #include <string>
+#include <typeinfo>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -490,11 +491,12 @@ TEST(FeaturesFileTests, Parse_NoIdLine_DefaultIsSentinel)
 	EXPECT_EQ(features.GetNumFeatures(), 0);
 }
 
-TEST(FeaturesFileTests, Parse_AttributeLookupTables_Accepted)
+TEST(FeaturesFileTests, Parse_AttributeAndTextTableLines_ConsumedNotFeatureRecords)
 {
-	// "@"/"&" sections (spec p.168): attribute names and text strings.
-	// The parsed tables are internal to the file object, so this test
-	// pins acceptance and that they do not disturb feature parsing.
+	// "@"/"&" sections (spec p.168): attribute names and text strings. The
+	// parser keeps them in private vectors that have no accessor, so their
+	// contents cannot be asserted from a test. What is pinned: the lines are
+	// consumed, never become feature records, and leave feature parsing intact.
 	const auto dir = writeFeatures(
 		"UNITS=MM\n"
 		"@0 .smd\n"
@@ -620,10 +622,11 @@ TEST(FeaturesFileTests, Parse_BarcodeAnyPayload_AcceptedSilently)
 	EXPECT_EQ(features.GetFeatureRecords().at(0)->type, FeaturesFile::FeatureRecord::Type::Barcode);
 }
 
-TEST(FeaturesFileTests, Parse_UnrecognizedLine_WarnedAndSkipped)
+TEST(FeaturesFileTests, Parse_UnrecognizedLine_SkippedWithoutFailing)
 {
-	// documented tolerance: a line matching no record token is logged as
-	// an unrecognized line and skipped -- it is not a parse error
+	// documented tolerance: a line matching no record token is skipped and is
+	// not a parse error. (The parser also logs it; the log line is not
+	// asserted here, so the name does not claim it.)
 	const auto dir = writeFeatures(
 		"UNITS=MM\n"
 		"ZEBRA 123 nonsense\n"
@@ -677,7 +680,7 @@ TEST(FeaturesFileTests, Parse_AlternateFilenameParameter_UsedExclusively)
 	ASSERT_EQ(features.GetFeatureRecords().size(), 1U);
 }
 
-TEST(FeaturesFileTests, Parse_NoFeaturesFile_ThrowsInvalidOdbError)
+TEST(FeaturesFileTests, Parse_NoFeaturesFile_ThrowsSlicedStdException)
 {
 	const auto dir = fs::temp_directory_path() / "odbdesign_featuresfile_tests" / "empty_dir";
 	fs::create_directories(dir);
@@ -685,9 +688,22 @@ TEST(FeaturesFileTests, Parse_NoFeaturesFile_ThrowsInvalidOdbError)
 	// the parser throws invalid_odb_error ("features file does not exist"),
 	// but its generic `catch (std::exception&) { ...; throw e; }` handler
 	// re-throws by value and SLICES it to a bare std::exception -- the
-	// concrete type and message are lost. Pinned as the observed contract.
+	// concrete type and message are lost. Pinned on the dynamic type, so it
+	// flips as soon as the concrete exception gets through unsliced.
 	FeaturesFile features;
-	EXPECT_THROW(features.Parse(dir), std::exception);
+	try
+	{
+		features.Parse(dir);
+		FAIL() << "Parse was expected to throw";
+	}
+	catch (const Odb::Lib::FileModel::invalid_odb_error&)
+	{
+		FAIL() << "invalid_odb_error reached the caller unsliced: update this pin";
+	}
+	catch (const std::exception& e)
+	{
+		EXPECT_EQ(typeid(e), typeid(std::exception));
+	}
 }
 
 TEST(FeaturesFileTests, Parse_MalformedIdTrailer_SingleSemicolon_MisroutedToAttributeMap)

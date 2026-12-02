@@ -322,10 +322,12 @@ TEST(StepHdrFileTests, Parse_MultipleStepRepeatRecords_AllCollectedInOrder)
 	EXPECT_FALSE(message->steprepeatrecords(1).flip());
 }
 
-TEST(StepHdrFileTests, Parse_EmptyRecord_GetsSpecDefaults)
+TEST(StepHdrFileTests, Parse_EmptyRecord_LeavesEveryFieldAtItsZeroValue)
 {
-	// a record with no assignments keeps every field at its zero value
-	// (all stephdr attributes are optional per the spec's field tables)
+	// A record with no assignments keeps every field at its zero value. The
+	// spec's STEP-REPEAT table (p.141) makes the fields optional but defines
+	// no defaults, so these zeros are the parser's own initialisation, pinned
+	// as current behaviour rather than a spec guarantee.
 	const auto dir = writeStepHdr(
 		"STEP-REPEAT {\n"
 		"}\n", "empty_record");

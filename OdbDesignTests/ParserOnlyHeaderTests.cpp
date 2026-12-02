@@ -1,35 +1,31 @@
 // Parser-only public surface smoke test.
 //
 // This translation unit deliberately includes ONLY OdbDesignParser.h (plus
-// gtest and C++ standard headers): no App/ headers and no Crow HTTP headers.
+// gtest, C++ standard headers, and the declaration-only
+// Fixtures/IsolatedDesignArchive.h, which itself includes nothing but standard
+// headers): no App/ headers and no Crow HTTP headers.
 // It proves a customer can parse an ODB++ archive and build the ProductModel
 // through the parser-only entry point, without the embedded server surface.
 
 #include "OdbDesignParser.h"
 
+#include "Fixtures/IsolatedDesignArchive.h"
+
 #include <gtest/gtest.h>
 
-#include <cstdlib>
-#include <filesystem>
 #include <memory>
-
-namespace fs = std::filesystem;
 
 TEST(ParserOnlyHeaderTests, ParseSampleDesign_WithoutAppHeaders)
 {
-	const char* testDataDir = std::getenv("ODB_TEST_DATA_DIR");
-	if (testDataDir == nullptr || testDataDir[0] == '\0')
+	// An isolated copy: parsing extracts next to the archive, and the shared
+	// test-data directory must stay read-only (it races under ctest -j).
+	const auto pIsolated = Odb::Test::Fixtures::IsolatedDesignArchive::TryCopy("sample_design.tgz");
+	if (pIsolated == nullptr)
 	{
-		GTEST_SKIP() << "ODB_TEST_DATA_DIR not set; skipping parser-only smoke test";
+		GTEST_SKIP() << "sample_design.tgz not available (ODB_TEST_DATA_DIR unset or archive absent); skipping parser-only smoke test";
 	}
 
-	const auto sampleDesign = fs::path(testDataDir) / "sample_design.tgz";
-	if (!fs::exists(sampleDesign))
-	{
-		GTEST_SKIP() << "sample_design.tgz not found in test data dir; skipping parser-only smoke test";
-	}
-
-	auto pFileArchive = std::make_shared<Odb::Lib::FileModel::Design::FileArchive>(sampleDesign.string());
+	auto pFileArchive = std::make_shared<Odb::Lib::FileModel::Design::FileArchive>(pIsolated->path().string());
 	ASSERT_TRUE(pFileArchive->ParseFileModel()) << "failed to parse sample_design.tgz";
 
 	auto pDesign = std::make_shared<Odb::Lib::ProductModel::Design>();

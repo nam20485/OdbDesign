@@ -48,7 +48,6 @@ add_executable(OdbDesignTests
     "ParserOnlyHeaderTests.cpp"
     "ToolsFileTests.cpp"
 
-
     # M2 real-transport gRPC coverage (loopback ServerBuilder + generated
     # stub, the DesignStreamTests pattern): layer-feature streaming RPCs,
     # HealthCheck, and the contract sweep for RPCs only covered by direct

@@ -18,12 +18,19 @@
 // current-net pointer inside the parser (EdaDataFile.cpp:687) -- that
 // crash class is reported to the maintainer and deliberately NOT
 // exercised here.
+//
+// DOCUMENTED WIRE LOSS (pinned by the protobuf round-trip test below):
+// outline records attached to a PIN live on the C++ PinRecord only. The
+// protobuf PinRecord message has no field for them and
+// PinRecord::to_protobuf() never writes them, so a client never receives
+// pin-level outlines. Package-level outline records do survive.
 
 #include "FileModel/Design/EdaDataFile.h"
 #include "FileModel/Design/ContourPolygon.h"
 #include "FileModel/Design/FileArchive.h"
 #include "FileModel/parse_error.h"
 #include "FileModel/invalid_odb_error.h"
+#include "Fixtures/IsolatedDesignArchive.h"
 
 #include <gtest/gtest.h>
 
@@ -33,6 +40,7 @@
 #include <limits>
 #include <map>
 #include <string>
+#include <typeinfo>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -560,6 +568,8 @@ TEST(EdaDataFileTests, Parse_PinVariants_BlindSurfaceAndElectricalTypes)
 
 	const auto& surface = *package.m_pinRecords.at(2);
 	EXPECT_EQ(surface.type, EdaDataFile::PackageRecord::PinRecord::Type::Surface);
+	// etype M is "Electrical-Mechanical" (spec p.114); the enum has no value
+	// for it, so the parser files it under NonElectrical. Pinned as is.
 	EXPECT_EQ(surface.electricalType, EdaDataFile::PackageRecord::PinRecord::ElectricalType::NonElectrical);
 	EXPECT_EQ(surface.mountType, EdaDataFile::PackageRecord::PinRecord::MountType::MT_ThroughHole);
 	ASSERT_EQ(surface.m_outlineRecords.size(), 1U);
@@ -569,9 +579,11 @@ TEST(EdaDataFileTests, Parse_PinVariants_BlindSurfaceAndElectricalTypes)
 
 TEST(EdaDataFileTests, Parse_MalformedPinValues_ThrowParseError)
 {
+	// X is not an etype in the spec (p.114 defines E, M, N, U); N is, and its
+	// rejection is pinned separately below as a documented defect.
 	const std::vector<std::pair<std::string, std::string>> malformed = {
 		{ "unknown_pin_type", "PKG p 0.1 0 0 1 1\nPIN 1 X 0 0 0 E S\n" },
-		{ "unknown_electrical_type", "PKG p 0.1 0 0 1 1\nPIN 1 T 0 0 0 N S\n" },
+		{ "unknown_electrical_type", "PKG p 0.1 0 0 1 1\nPIN 1 T 0 0 0 X S\n" },
 		{ "unknown_mount_type", "PKG p 0.1 0 0 1 1\nPIN 1 T 0 0 0 E Z\n" },
 		{ "missing_coordinates", "PKG p 0.1 0 0 1 1\nPIN 1 T 0\n" },
 	};
@@ -586,6 +598,24 @@ TEST(EdaDataFileTests, Parse_MalformedPinValues_ThrowParseError)
 		EXPECT_THROW(eda.Parse(dir), Odb::Lib::FileModel::parse_error)
 			<< "case " << tag << " was not rejected";
 	}
+}
+
+TEST(EdaDataFileTests, Parse_PinElectricalType_N_IsSpecLegalButRejected_ThrowsParseError)
+{
+	// DOCUMENTED DEFECT: spec p.114 defines etype N as "Non-Electrical
+	// (mechanical)", a legal value alongside E, M and U. The parser accepts
+	// E, M and U only (EdaDataFile.cpp:997-1011), so a design that carries a
+	// non-electrical pin fails to load with a parse error. The older negative
+	// fixture pin_invalid_electricaltype.tgz (FileArchiveLoadTests.cpp) and
+	// this suite's malformed-pin list both used N as their "invalid" token.
+	// Pinned as current behaviour; flips when N is accepted.
+	const auto dir = writeEdaData(
+		"UNITS=MM\n"
+		"PKG p 0.1 0 0 1 1\n"
+		"PIN 1 T 0 0 0 N S\n", "etype_n");
+
+	EdaDataFile eda;
+	EXPECT_THROW(eda.Parse(dir), Odb::Lib::FileModel::parse_error);
 }
 
 TEST(EdaDataFileTests, Parse_PackageContourOutline_IslandWithArcAndHole)
@@ -803,9 +833,11 @@ TEST(EdaDataFileTests, Parse_UnitsWithoutValue_ThrowsParseError)
 	EXPECT_THROW(eda.Parse(dir), Odb::Lib::FileModel::parse_error);
 }
 
-TEST(EdaDataFileTests, Parse_UnrecognizedLine_WarnedAndSkipped)
+TEST(EdaDataFileTests, Parse_UnrecognizedLine_SkippedWithoutFailing)
 {
-	// documented tolerance: unknown lines log a warning and are skipped
+	// documented tolerance: an unknown line is skipped and is not a parse
+	// error. (The parser also logs it; the log line is not asserted here, so
+	// the name does not claim it.)
 	const auto dir = writeEdaData(
 		"UNITS=MM\n"
 		"WHATEVER 1 2 3\n"
@@ -832,7 +864,7 @@ TEST(EdaDataFileTests, Parse_CommentsAndBlankLines_Skipped)
 	EXPECT_EQ(eda.GetNetRecords().at(0)->name, "real");
 }
 
-TEST(EdaDataFileTests, Parse_MissingDataFile_ThrowsInvalidOdbError)
+TEST(EdaDataFileTests, Parse_MissingDataFile_ThrowsSlicedStdException)
 {
 	const auto dir = fs::temp_directory_path() / "odbdesign_edadata_tests" / "empty_dir";
 	fs::create_directories(dir);
@@ -840,9 +872,22 @@ TEST(EdaDataFileTests, Parse_MissingDataFile_ThrowsInvalidOdbError)
 	// the parser throws invalid_odb_error ("eda/data file does not
 	// exist"), but the generic `catch (std::exception&) { ...; throw e; }`
 	// handler slices it to a bare std::exception -- the concrete type and
-	// message are lost. Pinned as the observed contract.
+	// message are lost. Pinned on the dynamic type, so it flips as soon as
+	// the concrete exception gets through unsliced.
 	EdaDataFile eda;
-	EXPECT_THROW(eda.Parse(dir), std::exception);
+	try
+	{
+		eda.Parse(dir);
+		FAIL() << "Parse was expected to throw";
+	}
+	catch (const Odb::Lib::FileModel::invalid_odb_error&)
+	{
+		FAIL() << "invalid_odb_error reached the caller unsliced: update this pin";
+	}
+	catch (const std::exception& e)
+	{
+		EXPECT_EQ(typeid(e), typeid(std::exception));
+	}
 }
 
 TEST(EdaDataFileTests, Parse_NameLookupMaps_EmptyByContract)
@@ -1021,19 +1066,16 @@ TEST(EdaDataFileTests, RealDesigns_NetRecordIdTrailer_LandsInAttributeMapNotIdFi
 	// the sibling RealDesigns tests, so it runs wherever the corpus
 	// exists. When the trailer parsing is fixed this test must flip
 	// together with the synthetic pins.
-	const char* testDataDir = std::getenv("ODB_TEST_DATA_DIR");
-	if (testDataDir == nullptr || testDataDir[0] == '\0')
+	//
+	// Parsed from an isolated copy: extraction happens next to the archive, and
+	// the shared test-data directory stays read-only (it races under ctest -j).
+	const auto pIsolated = Odb::Test::Fixtures::IsolatedDesignArchive::TryCopy("designodb_rigidflex.tgz");
+	if (pIsolated == nullptr)
 	{
-		GTEST_SKIP() << "ODB_TEST_DATA_DIR not set";
+		GTEST_SKIP() << "designodb_rigidflex.tgz not available (ODB_TEST_DATA_DIR unset or archive absent)";
 	}
 
-	const auto designPath = fs::path(testDataDir) / "designodb_rigidflex.tgz";
-	if (!fs::exists(designPath))
-	{
-		GTEST_SKIP() << "designodb_rigidflex.tgz not in test data dir";
-	}
-
-	FileArchive archive(designPath.string());
+	FileArchive archive(pIsolated->path().string());
 	ASSERT_TRUE(archive.ParseFileModel()) << "failed to parse designodb_rigidflex.tgz";
 
 	std::size_t netCount = 0;
