@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 #include <filesystem>
 #include <stdexcept>
-#include <cstring>
 #include <memory>
 #include <vector>
 #include "FileReader.h"
@@ -17,6 +16,11 @@ using namespace Utils;
 namespace Odb::Test
 {
 	static inline constexpr char FILE_CONTENTS[] = "Hello, World!";
+	// Length of the contents above, excluding the terminator. FILE_CONTENTS is
+	// an array, so its size is a property of the declaration known at compile
+	// time; use it directly instead of scanning the buffer for a NUL (strlen
+	// over-read class, CWE-126).
+	static inline constexpr auto FILE_CONTENTS_LENGTH = sizeof(FILE_CONTENTS) - 1;
 	static inline constexpr char FILE_NAME[] = "filereader_test1.txt";
 
 	TEST_F(TestDataFixture, Test_FileReaderRead_FileExists)
@@ -132,12 +136,12 @@ namespace Odb::Test
 		auto tempFile = TestUtils::createManagedTempFile(FILE_CONTENTS, ".txt");
 
 		FileReader fr(tempFile->path());
-		ASSERT_EQ(fr.Read(), static_cast<long long>(strlen(FILE_CONTENTS)));
+		ASSERT_EQ(fr.Read(), static_cast<long long>(FILE_CONTENTS_LENGTH));
 
 		auto second = fr.Read();
-		EXPECT_EQ(second, static_cast<long long>(strlen(FILE_CONTENTS)));
-		ASSERT_EQ(fr.GetBuffer().size(), strlen(FILE_CONTENTS));
-		EXPECT_TRUE(std::equal(FILE_CONTENTS, FILE_CONTENTS + strlen(FILE_CONTENTS),
+		EXPECT_EQ(second, static_cast<long long>(FILE_CONTENTS_LENGTH));
+		ASSERT_EQ(fr.GetBuffer().size(), FILE_CONTENTS_LENGTH);
+		EXPECT_TRUE(std::equal(FILE_CONTENTS, FILE_CONTENTS + FILE_CONTENTS_LENGTH,
 							   fr.GetBuffer().begin()));
 	}
 
@@ -174,13 +178,13 @@ namespace Odb::Test
 		auto tempFile = TestUtils::createManagedTempFile(FILE_CONTENTS, ".txt");
 
 		FileReader fr(tempFile->path());
-		ASSERT_EQ(fr.Read(), static_cast<long long>(strlen(FILE_CONTENTS)));
+		ASSERT_EQ(fr.Read(), static_cast<long long>(FILE_CONTENTS_LENGTH));
 
 		fr.Clear();
 		EXPECT_TRUE(fr.GetBuffer().empty());
 
-		EXPECT_EQ(fr.Read(), static_cast<long long>(strlen(FILE_CONTENTS)));
-		ASSERT_EQ(fr.GetBuffer().size(), strlen(FILE_CONTENTS));
+		EXPECT_EQ(fr.Read(), static_cast<long long>(FILE_CONTENTS_LENGTH));
+		ASSERT_EQ(fr.GetBuffer().size(), FILE_CONTENTS_LENGTH);
 		EXPECT_STREQ(fr.GetBuffer().data(), FILE_CONTENTS);
 	}
 
