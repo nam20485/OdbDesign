@@ -441,6 +441,9 @@ namespace Odb::Test
 
     TEST(NetlistFileTests, Parse_SerialNumber_AboveUnsignedIntMax_ThrowsParseError)
     {
+        // Regression guard for a platform dependence fixed with std::stoull: with
+        // std::stoul (unsigned long is 32 bits wide on Windows) this value raised a
+        // sliced std::exception there instead of a parse_error.
         TempDir dir("Serial_AboveMax");
         const auto cadnetDir = writeCadnet(dir, "$4294967296 TOOBIG\n");
 
@@ -448,10 +451,10 @@ namespace Odb::Test
         EXPECT_THROW(netlist.Parse(), parse_error);
     }
 
-    TEST(NetlistFileTests, Parse_SerialNumber_BeyondUnsignedLong_ThrowsSlicedStdException)
+    TEST(NetlistFileTests, Parse_SerialNumber_BeyondUint64_ThrowsSlicedStdException)
     {
-        // DOCUMENTED DEFECT: std::stoul raises std::out_of_range for values
-        // beyond unsigned long, but NetlistFile's catch-all handler rethrows
+        // DOCUMENTED DEFECT: std::stoull raises std::out_of_range for values
+        // beyond unsigned long long, but NetlistFile's catch-all handler rethrows
         // via "throw e" with e declared as std::exception& (NetlistFile.cpp:
         // 285-292), so the exception is SLICED: it surfaces to callers as a
         // plain std::exception whose type and message are erased. Correct
@@ -475,8 +478,11 @@ namespace Odb::Test
 
     TEST(NetlistFileTests, Parse_SerialNumber_Negative_ThrowsParseError)
     {
-        // spec p.132: serial_num starts with 0 (non-negative). std::stoul
-        // wraps "-1" to ULONG_MAX, which the > UINT_MAX guard rejects.
+        // spec p.132: serial_num starts with 0 (non-negative). std::stoull wraps
+        // "-1" to ULLONG_MAX, which the > UINT_MAX guard rejects -- on every
+        // platform, since the conversion no longer depends on the width of
+        // unsigned long. With std::stoul, Windows (32-bit unsigned long) wrapped
+        // "-1" to UINT_MAX and ACCEPTED it as a serial number: regression guard.
         TempDir dir("Serial_Negative");
         const auto cadnetDir = writeCadnet(dir, "$-1 NEGATIVE\n");
 
@@ -488,7 +494,7 @@ namespace Odb::Test
     {
         // DOCUMENTED DEFECT: spec p.133 -- "A net index value of -1 can be
         // used to represent tooling holes". NetlistFile.cpp:239-243 parses
-        // net_num with std::stoul (so "-1" wraps to ULONG_MAX) and then
+        // net_num with std::stoull (so "-1" wraps to ULLONG_MAX) and then
         // rejects everything >= UINT_MAX with a parse_error, so every
         // spec-legal tooling-hole point makes Parse fail. Correct behaviour:
         // accept -1 and store it as the 32-bit equivalent, UINT_MAX.
@@ -605,7 +611,7 @@ namespace Odb::Test
 
     TEST(NetlistFileTests, Parse_NetPoint_NonNumericNetNumber_ThrowsSlicedStdException)
     {
-        // DOCUMENTED DEFECT: std::stoul raises std::invalid_argument for
+        // DOCUMENTED DEFECT: std::stoull raises std::invalid_argument for
         // non-numeric payloads, but the catch-all handler rethrows via
         // "throw e" with e declared as std::exception& (NetlistFile.cpp:
         // 285-292), slicing it to a plain std::exception. Correct behaviour:
