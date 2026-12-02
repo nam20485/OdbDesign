@@ -1,4 +1,6 @@
 #include "FileArchiveLoadFixture.h"
+#include "IsolatedDesignArchive.h"
+#include "CrossPlatform.h"
 #include <string>
 #include "Logger.h"
 #include <memory>
@@ -129,5 +131,54 @@ namespace Odb::Test::Fixtures
 	path FileArchiveLoadFixture::getIsolatedDesignPath(const std::string& filename) const
 	{
 		return m_scratchDir / filename;
+	}
+
+	std::unique_ptr<IsolatedDesignArchive> IsolatedDesignArchive::TryCopy(const std::string& filename)
+	{
+		std::string testDataDir;
+		if (!CrossPlatform::getenv_safe("ODB_TEST_DATA_DIR", testDataDir) || testDataDir.empty())
+		{
+			return nullptr;
+		}
+
+		// Qualified: the member function path() hides std::filesystem::path in this scope.
+		const auto source = std::filesystem::path(testDataDir) / filename;
+		std::error_code ec;
+		if (!is_regular_file(source, ec))
+		{
+			return nullptr;
+		}
+
+		auto scratchDir = createUniqueScratchDir();
+		auto archivePath = scratchDir / filename;
+		copy_file(source, archivePath, copy_options::overwrite_existing, ec);
+		if (ec)
+		{
+			// Do not leak an empty scratch dir on the failure path.
+			std::error_code removeEc;
+			remove_all(scratchDir, removeEc);
+			throw std::runtime_error("failed to copy '" + source.string() + "' into scratch dir '" + scratchDir.string() + "': " + ec.message());
+		}
+
+		// The constructor is private, so make_shared is not available.
+		return std::unique_ptr<IsolatedDesignArchive>(new IsolatedDesignArchive(std::move(scratchDir), std::move(archivePath)));
+	}
+
+	IsolatedDesignArchive::IsolatedDesignArchive(std::filesystem::path scratchDir, std::filesystem::path archivePath)
+		: m_scratchDir(std::move(scratchDir))
+		, m_archivePath(std::move(archivePath))
+	{
+	}
+
+	IsolatedDesignArchive::~IsolatedDesignArchive()
+	{
+		// Remove only this copy's scratch dir; never touch the shared test-data directory.
+		std::error_code ec;
+		std::filesystem::remove_all(m_scratchDir, ec);
+	}
+
+	const std::filesystem::path& IsolatedDesignArchive::path() const
+	{
+		return m_archivePath;
 	}
 }
