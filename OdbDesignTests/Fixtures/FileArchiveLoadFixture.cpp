@@ -144,7 +144,15 @@ namespace Odb::Test::Fixtures
 		// Qualified: the member function path() hides std::filesystem::path in this scope.
 		const auto source = std::filesystem::path(testDataDir) / filename;
 		std::error_code ec;
-		if (!is_regular_file(source, ec))
+		const bool isRegularFile = is_regular_file(source, ec);
+		if (ec && ec != std::errc::no_such_file_or_directory)
+		{
+			// Neither "unset" nor "absent": the environment is broken. Say so,
+			// instead of letting every caller skip as if the archive were missing.
+			throw std::runtime_error("cannot inspect '" + source.string() + "': " + ec.message());
+		}
+
+		if (!isRegularFile)
 		{
 			return nullptr;
 		}

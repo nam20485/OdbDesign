@@ -50,6 +50,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <vector>
 
 #if defined(_WIN32)
@@ -457,7 +458,8 @@ namespace Odb::Test
         // beyond unsigned long long, but NetlistFile's catch-all handler rethrows
         // via "throw e" with e declared as std::exception& (NetlistFile.cpp:
         // 285-292), so the exception is SLICED: it surfaces to callers as a
-        // plain std::exception whose type and message are erased. Correct
+        // plain std::exception: the type is erased, and with libstdc++ so is
+        // the message (MSVC keeps what()). Correct
         // behaviour: "throw;" preserving std::out_of_range. Pinned with a
         // typeid check so the fix flips this test.
         TempDir dir("Serial_OutOfRange");
@@ -662,7 +664,8 @@ namespace Odb::Test
         // file is absent (NetlistFile.cpp:91-95), but that exception is then
         // caught by the std::exception handler and rethrown SLICED
         // (NetlistFile.cpp:285-292): callers observe a plain std::exception
-        // and even what()'s message is replaced by "std::exception". Correct
+        // (with libstdc++ what() becomes "std::exception"; MSVC keeps the
+        // original text). Correct
         // behaviour: "throw;" preserving invalid_odb_error.
         TempDir dir("MissingNetlistFile"); // directory exists, file does not
 

@@ -50,12 +50,13 @@
 //       "DSC 16-ETSSOP FAN1654" (ComponentsFile.cpp:671-677).
 //   D5  Bare VPL_VND / VPL_MPN lines throw parse_error, yet the spec's
 //       own example file (p.150) contains bare "VPL_VND" and "VPL_MPN"
-//       lines (ComponentsFile.cpp:693, 713).
+//       lines (ComponentsFile.cpp:693, 712).
 
 #include "FileModel/Design/ComponentsFile.h"
 #include "FileModel/Design/ComponentHeightTracer.h"
 #include "FileModel/Design/FileArchive.h"
 #include "FileModel/parse_error.h"
+#include "FileModel/invalid_odb_error.h"
 #include "Fixtures/IsolatedDesignArchive.h"
 #include "Fixtures/TestUtils.h"
 
@@ -69,6 +70,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <typeinfo>
 #include <utility>
 #include <vector>
 
@@ -250,28 +252,53 @@ namespace Odb::Test
 			std::numeric_limits<std::uint32_t>::max());
 	}
 
-	TEST(ComponentsFileTests, Parse_MalformedIdDirective_NonNumeric_ThrowsException)
+	TEST(ComponentsFileTests, Parse_MalformedIdDirective_NonNumeric_ThrowsSlicedStdException)
 	{
 		// std::stoul throws std::invalid_argument for "abc"; the generic
 		// catch clause rethrows with `throw e` (ComponentsFile.cpp:786-793),
-		// slicing the concrete type to std::exception -- documented
-		// contract, pinned the same way as the EdaDataFile suite.
+		// slicing the concrete type to std::exception. Pinned on the dynamic
+		// type, so it flips when the concrete exception gets through unsliced.
 		ComponentsLayerDir dir("id_bad_alpha");
 		dir.writeFile("ID=abc\n");
 
 		ComponentsFile components;
-		EXPECT_THROW(components.Parse(dir.layerDir()), std::exception);
+		try
+		{
+			components.Parse(dir.layerDir());
+			FAIL() << "Parse was expected to throw";
+		}
+		catch (const std::invalid_argument&)
+		{
+			FAIL() << "invalid_argument reached the caller unsliced: update this pin";
+		}
+		catch (const std::exception& e)
+		{
+			EXPECT_EQ(typeid(e), typeid(std::exception));
+		}
 	}
 
-	TEST(ComponentsFileTests, Parse_MalformedIdDirective_OutOfRange_ThrowsException)
+	TEST(ComponentsFileTests, Parse_MalformedIdDirective_OutOfRange_ThrowsSlicedStdException)
 	{
 		// std::stoul throws std::out_of_range beyond unsigned long range;
-		// sliced to std::exception by the generic catch clause.
+		// sliced to std::exception by the generic catch clause. Pinned on the
+		// dynamic type, as above.
 		ComponentsLayerDir dir("id_overflow");
 		dir.writeFile("ID=99999999999999999999\n");
 
 		ComponentsFile components;
-		EXPECT_THROW(components.Parse(dir.layerDir()), std::exception);
+		try
+		{
+			components.Parse(dir.layerDir());
+			FAIL() << "Parse was expected to throw";
+		}
+		catch (const std::out_of_range&)
+		{
+			FAIL() << "out_of_range reached the caller unsliced: update this pin";
+		}
+		catch (const std::exception& e)
+		{
+			EXPECT_EQ(typeid(e), typeid(std::exception));
+		}
 	}
 
 	TEST(ComponentsFileTests, Parse_MalformedUnitsDirective_ThrowsParseError)
@@ -417,15 +444,28 @@ namespace Odb::Test
 		EXPECT_EQ(components.GetComponentRecords().at(0)->compName, "CANON");
 	}
 
-	TEST(ComponentsFileTests, Parse_MissingComponentsFile_ThrowsException)
+	TEST(ComponentsFileTests, Parse_MissingComponentsFile_ThrowsSlicedStdException)
 	{
 		// An existing comp_+_top directory without a components file throws
 		// invalid_odb_error ("components file does not exist"); the generic
 		// catch clause rethrows with `throw e` (ComponentsFile.cpp:786-793),
-		// slicing it to std::exception -- same pin as the EdaDataFile suite.
+		// slicing it to std::exception. Pinned on the dynamic type, so it
+		// flips when the concrete exception gets through unsliced.
 		ComponentsLayerDir dir("missing_file");
 		ComponentsFile components;
-		EXPECT_THROW(components.Parse(dir.layerDir()), std::exception);
+		try
+		{
+			components.Parse(dir.layerDir());
+			FAIL() << "Parse was expected to throw";
+		}
+		catch (const Odb::Lib::FileModel::invalid_odb_error&)
+		{
+			FAIL() << "invalid_odb_error reached the caller unsliced: update this pin";
+		}
+		catch (const std::exception& e)
+		{
+			EXPECT_EQ(typeid(e), typeid(std::exception));
+		}
 	}
 
 	TEST(ComponentsFileTests, Parse_Getters_ReportDirectoryPathAndLayerName)
@@ -1201,7 +1241,7 @@ namespace Odb::Test
 		// DOCUMENTED DEFECT (D5): the spec example file (p.150) contains
 		// BARE "VPL_VND" and "VPL_MPN" lines (no value) for CPN
 		// IZZ5FH7FX7 -- but those branches throw on a missing value
-		// (ComponentsFile.cpp:693, 713), so the spec's own example file
+		// (ComponentsFile.cpp:693, 712), so the spec's own example file
 		// fails to parse. Pinned; flips when empty values are tolerated.
 		ComponentsLayerDir dirVplVnd("bom_bare_vpl_vnd");
 		dirVplVnd.writeFile("UNITS=MM\nCPN c\nVPL_VND\n");

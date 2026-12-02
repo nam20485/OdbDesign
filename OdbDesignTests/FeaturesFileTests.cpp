@@ -688,8 +688,9 @@ TEST(FeaturesFileTests, Parse_NoFeaturesFile_ThrowsSlicedStdException)
 	// the parser throws invalid_odb_error ("features file does not exist"),
 	// but its generic `catch (std::exception&) { ...; throw e; }` handler
 	// re-throws by value and SLICES it to a bare std::exception -- the
-	// concrete type and message are lost. Pinned on the dynamic type, so it
-	// flips as soon as the concrete exception gets through unsliced.
+	// concrete type is lost (and with libstdc++ the message too; MSVC keeps
+	// what()). Pinned on the dynamic type, so it flips as soon as the
+	// concrete exception gets through unsliced.
 	FeaturesFile features;
 	try
 	{

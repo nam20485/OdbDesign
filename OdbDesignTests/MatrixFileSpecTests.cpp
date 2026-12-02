@@ -1136,9 +1136,13 @@ namespace Odb::Test
     {
         // A full dielectric record (spec example values, p.63) plus a bare
         // record keeping its unset optionals: every field must survive the
-        // Save/Parse round trip, including the sentinel cuTop/cuBottom/ref/id
-        // values written as 4294967295 and the no-preference color written
-        // as "0" (p.67).
+        // Save/Parse round trip. Note what the saved bytes contain: Save writes
+        // "CU_TOP=", "CU_BOTTOM=" and "REF=" with NO value while the member holds
+        // the (unsigned int)-1 sentinel (MatrixFile.cpp:425-442) and writes ID
+        // unconditionally (MatrixFile.cpp:448), so only the id appears in the
+        // file as 4294967295; cuTop/cuBottom/ref survive because the valueless
+        // attributes are skipped on re-parse and the struct defaults stand.
+        // The no-preference color is written as "0" (p.67).
         TempDir tempDir("SaveLayers_Source");
         const auto dir = writeMatrix(tempDir,
             "LAYER {\n"

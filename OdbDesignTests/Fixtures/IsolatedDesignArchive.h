@@ -24,11 +24,12 @@ namespace Odb::Test::Fixtures
 	class IsolatedDesignArchive
 	{
 	public:
-		// Copies ODB_TEST_DATA_DIR/filename into a new scratch directory. Returns
-		// nullptr when ODB_TEST_DATA_DIR is unset or holds no such archive, so the
-		// caller can GTEST_SKIP(). Throws std::runtime_error when the copy fails: a
-		// broken environment must be loud, not a silent skip.
-		static std::unique_ptr<IsolatedDesignArchive> TryCopy(const std::string& filename);
+	// Copies ODB_TEST_DATA_DIR/filename into a new scratch directory. Returns
+	// nullptr when ODB_TEST_DATA_DIR is unset or holds no such file, so the
+	// caller can GTEST_SKIP(). Throws std::runtime_error when the file cannot be
+	// inspected (any stat error other than "no such file") or copied: a broken
+	// environment must be loud, not a silent skip.
+	static std::unique_ptr<IsolatedDesignArchive> TryCopy(const std::string& filename);
 
 		IsolatedDesignArchive(const IsolatedDesignArchive&) = delete;
 		IsolatedDesignArchive& operator=(const IsolatedDesignArchive&) = delete;

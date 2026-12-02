@@ -872,7 +872,8 @@ TEST(EdaDataFileTests, Parse_MissingDataFile_ThrowsSlicedStdException)
 	// the parser throws invalid_odb_error ("eda/data file does not
 	// exist"), but the generic `catch (std::exception&) { ...; throw e; }`
 	// handler slices it to a bare std::exception -- the concrete type and
-	// message are lost. Pinned on the dynamic type, so it flips as soon as
+	// type is lost (and with libstdc++ the message too; MSVC keeps what()).
+	// Pinned on the dynamic type, so it flips as soon as
 	// the concrete exception gets through unsliced.
 	EdaDataFile eda;
 	try
