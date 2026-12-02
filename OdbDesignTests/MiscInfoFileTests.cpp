@@ -8,8 +8,8 @@
 // Every test writes a synthetic misc/info file into its own temp
 // directory, parses it through the real MiscInfoFile::Parse, and asserts
 // independently computed values (timestamp expectations are derived via
-// the standard library's mktime with the same local-time convention as
-// Utils::parse_timestamp -- not by echoing the parser). Protobuf
+// the standard library's mktime under a pinned UTC zone -- not by echoing
+// the parser). Protobuf
 // round-trips cover the message surface; per plan §5.8 the no-op Save
 // contract of OTHER parsers is not invoked here, and MiscInfoFile's own
 // Save is exercised once below specifically to pin that it does NOT
@@ -21,6 +21,7 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstdlib>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -41,12 +42,68 @@ namespace
 		return dir;
 	}
 
-	// independent expectation for "yyyymmdd.hhmmss" under local-time
-	// semantics. tm_isdst is pinned to 0 to match parse_timestamp's
-	// convention (it zero-initializes its struct tm and never sets
-	// isdst), which interprets wall times inside a DST window as standard
-	// time -- i.e. DST-period dates resolve one hour later than a
-	// DST-aware conversion would (noted as an observation in the PR).
+	// Pins the process to a zone with no daylight saving for the lifetime
+	// of the object.
+	//
+	// The timestamp expectations below compare against mktime over
+	// local-time fields, which has exactly one well-defined answer only in
+	// a zone without DST: inside a DST window the same wall time denotes
+	// two different instants an hour apart, depending on how tm_isdst is
+	// treated. Pinning UTC keeps this file's format-parsing assertions
+	// true on any host (CI runners are UTC; developer machines often are
+	// not) and independent of the DST policy of Utils::parse_timestamp --
+	// that policy is TimestampTests' concern. ctest runs each test in its
+	// own process, but the previous zone is restored anyway so a filtered
+	// multi-test run in one process is unaffected.
+	class ScopedUtcZone
+	{
+	public:
+		ScopedUtcZone()
+		{
+			const char* previous = std::getenv("TZ");
+			m_hadPrevious = previous != nullptr;
+			m_previous = m_hadPrevious ? previous : "";
+#if defined(_WIN32)
+			_putenv_s("TZ", "UTC0");
+			_tzset();
+#else
+			setenv("TZ", "UTC0", /*overwrite=*/1);
+			tzset();
+#endif
+		}
+
+		~ScopedUtcZone()
+		{
+#if defined(_WIN32)
+			// an empty value removes the variable
+			_putenv_s("TZ", m_hadPrevious ? m_previous.c_str() : "");
+			_tzset();
+#else
+			if (m_hadPrevious)
+			{
+				setenv("TZ", m_previous.c_str(), /*overwrite=*/1);
+			}
+			else
+			{
+				unsetenv("TZ");
+			}
+			tzset();
+#endif
+		}
+
+		ScopedUtcZone(const ScopedUtcZone&) = delete;
+		ScopedUtcZone& operator=(const ScopedUtcZone&) = delete;
+
+	private:
+		bool m_hadPrevious = false;
+		std::string m_previous;
+	};
+
+	// independent expectation for "yyyymmdd.hhmmss": the local-time fields
+	// read straight off the file, converted by the standard library. Only
+	// meaningful inside a ScopedUtcZone (see there); under UTC, tm_isdst
+	// has no effect, so this holds whether parse_timestamp lets mktime
+	// infer DST or not.
 	std::chrono::system_clock::time_point expectedTimestamp(int year, int month, int day,
 		int hour, int minute, int second)
 	{
@@ -119,6 +176,10 @@ TEST(MiscInfoFileTests, Parse_LowercaseVariants_ParsedSameAsUppercase)
 
 TEST(MiscInfoFileTests, Parse_Timestamps_MatchIndependentMktimeExpectation)
 {
+	// Both dates below fall inside a DST window in northern-hemisphere
+	// zones, so the expectation is only well-defined under a pinned zone.
+	const ScopedUtcZone utcZone;
+
 	// spec p.80: dates are "yyyymmdd.hhmmss"
 	const auto dir = writeInfo(
 		"CREATION_DATE=20161024.101454\n"
