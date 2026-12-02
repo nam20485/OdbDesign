@@ -55,8 +55,12 @@ namespace Odb::Test
     // millisecond remainder used to come from truncating division, rendering
     // pre-epoch points with a negative millisecond field ("...59.-500").
     // make_timestamp() now floors the seconds and normalizes the remainder,
-    // so epoch-1.5s renders "...58.500" on POSIX.
-    TEST(TimestampTests, MakeTimestamp_PreEpoch_MillisecondPartIsNonNegative)
+    // so epoch-1.5s renders "...58.500" on POSIX. Windows has a different
+    // documented outcome for the same input: UCRT localtime_s rejects a
+    // negative time_t, so make_timestamp returns "" there. Neither platform
+    // can produce a negative millisecond field any more; each branch asserts
+    // the outcome that applies to it.
+    TEST(TimestampTests, MakeTimestamp_PreEpoch_NoNegativeMillisecondsOnEitherPlatform)
     {
         const auto stamp = ::Utils::make_timestamp(timePointFromMs(-1500));
 #ifdef _WIN32

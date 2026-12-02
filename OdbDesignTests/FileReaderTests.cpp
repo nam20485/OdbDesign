@@ -124,13 +124,12 @@ namespace Odb::Test
 		EXPECT_TRUE(std::equal(binary.begin(), binary.end(), buffer.begin()));
 	}
 
-	// documented actual behavior: repeating Read() on the SAME unchanged file
-	// without Clear() still yields the correct bytes — the buffered strategy
-	// appends the second read and then resize(read) truncates back to the
-	// first copy, so size and the bytes within size stay correct. NOTE: the
-	// buffer is not NUL-terminated (bytes beyond size() are stale leftovers
-	// from the appended second read), so only the exact range is compared;
-	// the grown-file regression guard below covers the changed-file case
+// repeating Read() on the SAME unchanged file without Clear() yields the same
+// bytes: every Read() starts from an empty buffer (Read() clears it first),
+// so a second read is simply a fresh read of the current file content. The
+// buffer is not NUL-terminated within its size, so only the exact range is
+// compared; the grown-file regression guard below covers the changed-file
+// case
 	TEST(FileReaderTests, Test_FileReaderRead_RepeatWithoutClear_SameFile_BufferCorrect)
 	{
 		auto tempFile = TestUtils::createManagedTempFile(FILE_CONTENTS, ".txt");

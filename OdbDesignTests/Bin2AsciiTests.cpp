@@ -17,13 +17,13 @@ namespace Odb::Test
 
     TEST(Bin2AsciiTests, Bin2Hex_KnownVectors_LowercaseHex)
     {
-        // NOTE: only bytes < 0x80 here — high-bit bytes go through the
-        // defective signed-shift path covered by the tripwire test below
         EXPECT_EQ(bin2hex(std::string(1, '\x00')), "00");
         EXPECT_EQ(bin2hex("a"), "61");
         EXPECT_EQ(bin2hex("\x0A"), "0a");
         EXPECT_EQ(bin2hex("\x7F"), "7f");
         EXPECT_EQ(bin2hex("\x0D\x0E\x0B\x0E"), "0d0e0b0e");
+        // high-bit bytes: each byte's two hex digits straight from the byte
+        EXPECT_EQ(bin2hex(std::string("\xDE\xAD\xBE\xEF", 4)), "deadbeef");
     }
 
     // REGRESSION GUARD (was a memory-safety defect, fixed in this PR):
@@ -78,11 +78,14 @@ namespace Odb::Test
         }
     }
 
-    TEST(Bin2AsciiTests, HexBinRoundTrip_AllLowBytes_Lossless)
+    TEST(Bin2AsciiTests, HexBinRoundTrip_All256Bytes_Lossless)
     {
-        // full sweep of the safe (low-bit) byte range through both directions
+        // every byte value through both directions. High-bit bytes used to
+        // come back corrupted (bin2hex read past its lookup table); the
+        // known vectors above carry the correctness burden, this confirms no
+        // byte value is lost.
         std::string allBytes;
-        for (int b = 0x00; b <= 0x7F; ++b)
+        for (int b = 0x00; b <= 0xFF; ++b)
         {
             allBytes.push_back(static_cast<char>(b));
         }

@@ -134,8 +134,10 @@ namespace Odb::Test
         ThreadSafeQueue<int> queue;
         queue.interrupt();
 
-        // documented actual behavior: interrupt() is never cleared, so every
-        // subsequent wait returns interrupted instantly even on an empty queue
+        // the interrupt is a latch: it stays set until clearInterrupt() is
+        // called (covered by ClearInterrupt_LetsLaterWaitsBlockAgain), so
+        // every subsequent wait returns interrupted instantly, even on an
+        // empty queue
         EXPECT_EQ(queue.wait(), ThreadSafeQueue<int>::wait_result::interrupted);
         EXPECT_EQ(queue.wait(std::chrono::milliseconds(50)),
                   ThreadSafeQueue<int>::wait_result::interrupted);

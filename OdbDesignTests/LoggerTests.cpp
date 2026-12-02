@@ -122,10 +122,12 @@ protected:
     {
         m_pLogger->start();
         m_started = true;
-        // let the loop thread reach its blocking wait(); stopProcessing()
-        // right after start() can otherwise exit the loop before it ever
-        // drains, silently dropping the test's messages (seen in probes)
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        // No warm-up wait: stop() below returns only after the loop has
+        // drained everything queued before it (WorkQueueLoopThread's
+        // flush-on-stop contract), so every message logged between start()
+        // and stop() has reached its sinks by the time stop() returns. That
+        // also makes each test here a regression guard for the contract --
+        // it used to need a sleep here to avoid a racy drop.
     }
 
     void stop()
@@ -140,11 +142,18 @@ protected:
 
 TEST_F(LoggerTest, Defaults_LevelOutputTypesAndFilename)
 {
-    EXPECT_EQ(m_pLogger->logLevel(), Utils::Logger::Level::Info);
-    EXPECT_EQ(m_pLogger->outputTypes(),
+    // The singleton's configuration is rewritten by the fixture and by other
+    // tests, so asserting on it would only echo what SetUp() just stored. The
+    // real defaults are observed on a locally constructed Logger: constructing
+    // one starts no threads and opens no file. The expected file name is the
+    // one the file-sink tests below read back.
+    const Utils::Logger fresh;
+
+    EXPECT_EQ(fresh.logLevel(), Utils::Logger::Level::Info);
+    EXPECT_EQ(fresh.outputTypes(),
               static_cast<int>(Utils::Logger::OutputTypes::StdOut) |
                   static_cast<int>(Utils::Logger::OutputTypes::File));
-    EXPECT_EQ(m_pLogger->filename(), "log.txt");
+    EXPECT_EQ(fresh.filename(), "log.txt");
 }
 
 TEST_F(LoggerTest, FileSink_StartLogDrainStop_ReadBackMatchesLoggedContent)
@@ -183,7 +192,6 @@ TEST_F(LoggerTest, FileSink_StartLogDrainStop_ReadBackMatchesLoggedContent)
     {
         logexception_msg(e, "exception context line");
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(50));
     stop(); // stopProcessing() drains everything queued before returning
 
     // logging to the file IS the behavior under test: read the file back
@@ -275,12 +283,10 @@ TEST_F(LoggerTest, RepeatedLifecycle_MessagesFromBothCyclesPresent)
 
     start();
     loginfo("cycle one message");
-    std::this_thread::sleep_for(std::chrono::milliseconds(50));
     stop();
 
     start();
     loginfo("cycle two message");
-    std::this_thread::sleep_for(std::chrono::milliseconds(50));
     stop();
 
     const auto content = readFile("log.txt");
@@ -291,13 +297,33 @@ TEST_F(LoggerTest, RepeatedLifecycle_MessagesFromBothCyclesPresent)
     EXPECT_GE(countOccurrences(content, "logger started"), 2u);
 }
 
-TEST_F(LoggerTest, StopAfterStart_JoinsCleanlyWithoutWork)
+// start + immediate stop with nothing queued and no sinks enabled: stop()
+// must return promptly (the loop thread was joined) and must leave the
+// logger usable, so the next cycle still delivers messages to a sink that
+// is enabled afterwards.
+TEST_F(LoggerTest, StopRightAfterStart_ReturnsPromptlyAndLoggerStillDelivers)
 {
-    // start + immediate stop must join the loop thread without hanging
-    // or crashing, even with no work items queued; no output sinks are
-    // enabled, so nothing is written anywhere (fully hermetic)
     m_pLogger->outputTypes(0);
+
+    const auto stopStarted = std::chrono::steady_clock::now();
     start();
     stop();
-    SUCCEED();
+    const auto stopSeconds =
+        std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - stopStarted).count();
+    // generous bound: only a join that never returns trips this
+    EXPECT_LT(stopSeconds, 5);
+
+    TempDir tempDir;
+    ScopedWorkingDirectory cwd(tempDir.path());
+    std::error_code ec;
+    std::filesystem::remove("log.txt", ec);
+    m_pLogger->outputTypes(Utils::Logger::OutputTypes::File);
+    m_pLogger->logLevel(Utils::Logger::Level::Debug);
+
+    start();
+    loginfo("message logged after an empty cycle");
+    stop();
+
+    const auto content = readFile("log.txt");
+    EXPECT_NE(content.find("message logged after an empty cycle"), std::string::npos);
 }

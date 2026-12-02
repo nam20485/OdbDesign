@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "CommandLineArgs.h"
+#include "ProcessSpawn.h"
 #include "../OdbDesignLib/App/OdbDesignArgs.h"
 
 using Odb::Lib::App::OdbDesignArgs;
@@ -238,5 +239,18 @@ namespace Odb::Test
         std::cout.rdbuf(oldBuf);
 
         EXPECT_EQ(captured.str(), args.usageString());
+    }
+
+    // The REAL server binary, run as a child process: "--help" prints the
+    // usage and exits 0. Regression guard for a user-visible crash: --help
+    // returns before the logger is ever started, and the app's destructor
+    // then stops the logger -- which used to join a loop thread that never
+    // existed and die with SIGSEGV, after the usage had already been
+    // printed. A crash shows up here as a non-zero exit code (139 on POSIX,
+    // a positive status code on Windows).
+    TEST(OdbDesignArgsTests, Server_Help_RunsRealBinary_ExitsZero)
+    {
+        const auto exitCode = ::Utils::run_process(ODBDESIGN_SERVER_EXECUTABLE_PATH, { "--help" });
+        EXPECT_EQ(exitCode, 0) << "server binary: " << ODBDESIGN_SERVER_EXECUTABLE_PATH;
     }
 } // namespace Odb::Test

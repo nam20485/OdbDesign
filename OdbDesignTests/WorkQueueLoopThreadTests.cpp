@@ -3,6 +3,7 @@
 #include <chrono>
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -65,15 +66,17 @@ namespace Odb::Test
         }
 
         // total CPU consumed by this process (user + kernel), in ms --
-        // getrusage on POSIX, GetProcessTimes on Windows
-        long long processCpuMs()
+        // getrusage on POSIX, GetProcessTimes on Windows. nullopt when the
+        // OS call fails: the caller must then FAIL the test rather than
+        // subtract two zeros and pass on a measurement that never happened.
+        std::optional<long long> processCpuMs()
         {
 #ifdef _WIN32
             FILETIME createTime{}, exitTime{}, kernelTime{}, userTime{};
             if (!GetProcessTimes(GetCurrentProcess(), &createTime, &exitTime,
                                  &kernelTime, &userTime))
             {
-                return 0LL;
+                return std::nullopt;
             }
             const auto fileTimeToMs = [](const FILETIME& ft)
             {
@@ -85,7 +88,10 @@ namespace Odb::Test
             return fileTimeToMs(kernelTime) + fileTimeToMs(userTime);
 #else
             rusage usage{};
-            getrusage(RUSAGE_SELF, &usage);
+            if (getrusage(RUSAGE_SELF, &usage) != 0)
+            {
+                return std::nullopt;
+            }
             return static_cast<long long>(usage.ru_utime.tv_sec) * 1000LL +
                    usage.ru_utime.tv_usec / 1000LL +
                    static_cast<long long>(usage.ru_stime.tv_sec) * 1000LL +
@@ -335,12 +341,14 @@ namespace Odb::Test
         loop.startProcessing();
 
         const auto cpuBeforeMs = processCpuMs();
+        ASSERT_TRUE(cpuBeforeMs.has_value()) << "process CPU time is unavailable on this host";
         std::this_thread::sleep_for(std::chrono::milliseconds(300));
         const auto cpuAfterMs = processCpuMs();
+        ASSERT_TRUE(cpuAfterMs.has_value()) << "process CPU time is unavailable on this host";
 
         loop.stopProcessing();
 
-        const auto idleCpuMs = cpuAfterMs - cpuBeforeMs;
+        const auto idleCpuMs = *cpuAfterMs - *cpuBeforeMs;
         EXPECT_LT(idleCpuMs, 150)
             << "idle restarted loop consumed " << idleCpuMs
             << "ms CPU in a 300ms window (busy-spin)";

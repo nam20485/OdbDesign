@@ -89,7 +89,7 @@ namespace Odb::Test
 
     TEST(UrlEncodingTests, Decode_NonAsciiByte_KnownByteValue)
     {
-        // decode() handles high-bit bytes correctly (unlike encode)
+        // high-bit bytes decode to the exact byte value
         EXPECT_EQ(UrlEncoding::decode("%E9"), std::string(1, '\xE9'));
         EXPECT_EQ(UrlEncoding::decode("%80"), std::string(1, '\x80'));
     }
@@ -120,11 +120,12 @@ namespace Odb::Test
         EXPECT_EQ(UrlEncoding::decode("a%00b").size(), 3u);
     }
 
-    TEST(UrlEncodingTests, RoundTrip_DecodeOfEncode_AllAsciiBytes)
+    TEST(UrlEncodingTests, RoundTrip_DecodeOfEncode_All256Bytes)
     {
-        // property check over the full ASCII range (the known vectors above
-        // carry the correctness burden; this just confirms no byte is lost)
-        for (int c = 0; c <= 0x7F; ++c)
+        // property check over every byte value (the known vectors above carry
+        // the correctness burden; this confirms no byte is lost). Bytes >=
+        // 0x80 are included: encode() used to corrupt them.
+        for (int c = 0; c <= 0xFF; ++c)
         {
             std::string in(1, static_cast<char>(c));
             std::string encoded = UrlEncoding::encode(in);
