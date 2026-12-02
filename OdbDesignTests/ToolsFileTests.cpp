@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <ostream>
 #include <sstream>
 #include <array>
@@ -491,12 +492,19 @@ TEST(ToolsFileTests, RealDesigns_LayersCarryParsedTools)
 	// designodb_rigidflex carries 8 tools files; sample_design carries 2.
 	// Each is parsed from an isolated copy: extraction happens next to the archive,
 	// and the shared test-data directory stays read-only.
+	auto designsParsed = 0;
 	for (const auto* designName : { "designodb_rigidflex.tgz", "sample_design.tgz" })
 	{
 		const auto pIsolated = Odb::Test::Fixtures::IsolatedDesignArchive::TryCopy(designName);
 		if (pIsolated == nullptr)
 		{
-			GTEST_SKIP() << designName << " not available (ODB_TEST_DATA_DIR unset or archive absent)";
+			// A missing archive drops one design from the run, not the whole
+			// test: the others are still checked. Only when no design is
+			// available does the test skip (below), so a half-populated data
+			// directory cannot read as "skipped" while hiding a real failure.
+			std::cout << "[     SKIP ] " << designName
+				<< " not available (ODB_TEST_DATA_DIR unset or archive absent)\n";
+			continue;
 		}
 
 		FileArchive archive(pIsolated->path().string());
@@ -521,6 +529,12 @@ TEST(ToolsFileTests, RealDesigns_LayersCarryParsedTools)
 		}
 
 		EXPECT_GT(toolRecordsSeen, 0U) << "no tool records parsed from " << designName;
+		++designsParsed;
+	}
+
+	if (designsParsed == 0)
+	{
+		GTEST_SKIP() << "no design archive available (ODB_TEST_DATA_DIR unset or archives absent)";
 	}
 }
 

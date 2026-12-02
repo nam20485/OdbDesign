@@ -25,6 +25,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <set>
 #include <stdexcept>
 #include <string>
 
@@ -132,6 +133,16 @@ namespace
 		std::ifstream in(file, std::ios::binary);
 		return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 	}
+
+	std::set<std::string> entryNames(const std::filesystem::path& dir)
+	{
+		std::set<std::string> names;
+		for (const auto& entry : std::filesystem::directory_iterator(dir))
+		{
+			names.insert(entry.path().filename().string());
+		}
+		return names;
+	}
 }
 
 TEST(IsolatedDesignArchiveTests, DataDirUnset_ReturnsNullptr)
@@ -170,10 +181,23 @@ TEST(IsolatedDesignArchiveTests, ArchivePresent_CopiesBytesOutsideDataDir_AndCle
 		EXPECT_EQ(copyPath.filename(), kArchiveName);
 		ASSERT_TRUE(std::filesystem::is_regular_file(copyPath));
 
-		// Isolation: the copy lives in a directory of its own, not in the data
-		// directory (extraction next to the copy must not touch the shared one).
+		// Isolation: the copy lives in a directory of its own, OUTSIDE the data
+		// directory tree. A scratch directory nested inside the data directory
+		// would put extraction (7z -aoa, next to the copy) right back into the
+		// shared directory, so "not the data directory itself" is not enough.
 		ASSERT_TRUE(std::filesystem::exists(scratchDir));
-		EXPECT_NE(std::filesystem::weakly_canonical(scratchDir), std::filesystem::weakly_canonical(dataDir->path()));
+		std::error_code relativeEc;
+		const auto relative = std::filesystem::relative(scratchDir, dataDir->path(), relativeEc);
+		if (!relativeEc)
+		{
+			// Outside the tree means the path from the data directory to the
+			// scratch directory starts with "..". (An error means there is no
+			// common root at all, e.g. another drive on Windows: outside too.)
+			EXPECT_TRUE(relative.string().rfind("..", 0) == 0)
+				<< "scratch directory is inside the data directory: " << scratchDir;
+		}
+		EXPECT_EQ(entryNames(dataDir->path()), (std::set<std::string>{ kArchiveName }))
+			<< "the data directory must still hold exactly the archive";
 		EXPECT_TRUE(TestUtils::areFilesEqual(copyPath, source))
 			<< "the copy must be byte-identical to the archive";
 	}
@@ -198,6 +222,8 @@ TEST(IsolatedDesignArchiveTests, TwoCopiesOfTheSameArchive_NeverShareAScratchDir
 
 	EXPECT_NE(pFirst->path().parent_path(), pSecond->path().parent_path());
 	EXPECT_EQ(readBytes(pSecond->path()), kArchiveBytes);
+	EXPECT_EQ(entryNames(dataDir->path()), (std::set<std::string>{ kArchiveName }))
+		<< "the data directory must still hold exactly the archive";
 }
 
 #if !defined(_WIN32)
