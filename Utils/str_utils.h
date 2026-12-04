@@ -45,6 +45,10 @@ namespace Utils
 	// Tokens without a separator are returned as they are. For text that
 	// leaves the process (API error statuses): a path is the server's layout,
 	// which the client has no need for.
+	// The limit of that guarantee: only bracketed or quoted tokens are
+	// examined, so a path written in free text ("cannot open /srv/x/info")
+	// passes through unchanged. Every message that can leave the process
+	// must put a path in brackets or quotes.
 	UTILS_EXPORT std::string str_redact_paths(const std::string& message);
 
 	//UTILS_EXPORT std::string str_replace(const std::string& s, const std::string& from, const std::string& to);	
