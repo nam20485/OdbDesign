@@ -77,6 +77,12 @@ namespace Odb::Lib::App
             {
                 logexception(fe);
                 logerror("filesystem_error: \"" + args().loadDesign() + "\" " + fe.what());
+                // The design asked for was not loaded. This branch used to log and
+                // fall through to Success, contradicting the exit code --load-design
+                // exists to return. It went unnoticed because the file-model parsers
+                // rethrew their exceptions sliced to std::exception, so a
+                // filesystem_error raised inside one never reached this branch.
+                return Utils::ExitCode::FailedInitLoadDesign;
             }
             catch (std::exception& e)
             {
