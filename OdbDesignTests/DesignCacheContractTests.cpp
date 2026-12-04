@@ -69,7 +69,15 @@ namespace Odb::Test
         // =========================================================================
 
         constexpr auto kParseTimeout = std::chrono::minutes(5);
-        constexpr auto kDestructorTimeout = std::chrono::minutes(6);
+
+        // The destructor's drain waits for every outstanding background load,
+        // and a load is outstanding until its pre-serialization has finished
+        // too (parse and response build are both counted in the same
+        // bookkeeping), so the drain can take parse + full response build.
+        // On the coverage runner that combined span was measured at 133-368 s
+        // for sample_design alone (ResponseCacheTests.cpp); this bound is
+        // twice the parse budget so that healthy-but-slow work is not failed.
+        constexpr auto kDestructorTimeout = 2 * kParseTimeout;
 
         // Bounded poll for state that changes on background threads.
         bool waitForCondition(const std::function<bool()>& predicate, std::chrono::milliseconds timeout)
@@ -747,12 +755,12 @@ namespace Odb::Test
             << "a kick after a completed load must be accepted once the pending marker is cleaned up";
         EXPECT_EQ(m_pDesignCache->GetLoadState(designName), DesignCache::LoadState::Loaded);
 
-        // And the kicked re-load finishes cleanly too (cache hit path), so
-        // the destructor has nothing outstanding to drain from it.
-        ASSERT_TRUE(waitForCondition([&]()
-        {
-            return m_pDesignCache->GetLoadState(designName) == DesignCache::LoadState::Loaded;
-        }, kParseTimeout));
+        // Nothing further is asserted about the kicked re-load: it is a cache
+        // hit that makes no state transition, so no observable can wait on its
+        // completion. (A wait on the load state here would return at once and
+        // could not fail.) The fixture's teardown then destroys the cache with
+        // that kick possibly still outstanding, which the destructor's drain
+        // contract covers; that contract is pinned by the drain test below.
     }
 
     TEST_F(DesignCacheContractTests, DestructorDuringBackgroundLoad_DrainsAllWorkers_ReturnsBounded)
@@ -786,10 +794,15 @@ namespace Odb::Test
             }
             else
             {
-                ADD_FAILURE() << "~DesignCache hung: outstanding background work did not drain within "
+                ADD_FAILURE() << "~DesignCache did not return within "
                               << std::chrono::duration_cast<std::chrono::seconds>(kDestructorTimeout).count()
-                              << "s";
-                std::terminate();  // the draining thread is unjoinable; abort rather than hang CI
+                              << "s: outstanding background work took longer than the bound (slow, or hung)";
+                // Keep waiting instead of terminating: the cache is being
+                // destroyed on the other thread, so this thread must not touch
+                // it or leave the scope. Terminating would kill every remaining
+                // test when the binary is run directly. A real hang is ended by
+                // ctest's per-test timeout when the suite runs under ctest.
+                drainFuture.wait();
             }
         }
         EXPECT_TRUE(destructorReturned);

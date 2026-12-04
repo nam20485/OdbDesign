@@ -497,7 +497,7 @@ namespace Odb::Test
 		// same rosters (the fixture-derived counts are the oracle).
 		ProductModelDesign rebuilt;
 		rebuilt.from_protobuf(*full);
-		EXPECT_EQ(rebuilt.GetNets().size(), kNetRecordCount);
+		ASSERT_EQ(rebuilt.GetNets().size(), kNetRecordCount);
 		EXPECT_EQ(rebuilt.GetPackages().size(), kPackageRecordCount);
 		EXPECT_EQ(rebuilt.GetComponents().size(), kTotalComponentCount);
 		EXPECT_EQ(rebuilt.GetParts().size(), kDistinctPartNameCount);
@@ -630,7 +630,7 @@ namespace Odb::Test
 		reparsed.from_protobuf(*pMessage);
 		EXPECT_EQ(reparsed.GetName(), "unit-pkg");
 		EXPECT_EQ(reparsed.GetIndex(), 3u);
-		EXPECT_EQ(reparsed.GetPins().size(), std::size_t(3));
+		ASSERT_EQ(reparsed.GetPins().size(), std::size_t(3));
 		EXPECT_EQ(reparsed.GetPins()[2]->GetName(), "A");
 		EXPECT_EQ(reparsed.GetPins()[2]->GetIndex(), 2u);
 		EXPECT_EQ(reparsed.GetPinsByName().size(), std::size_t(2));

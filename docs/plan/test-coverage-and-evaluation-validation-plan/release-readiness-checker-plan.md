@@ -25,7 +25,7 @@ Verified behavior:
 - `report` exits 0 with a truthful picture; `validate --profile eval|production` exits 1
   (NOT READY) on the current state. `--no-probes` gives a fast, side-effect-free glance.
 - Real findings already surfaced: `M1-01` batch tests not registered; `PKG-01` commercial
-  packaging latest run cancelled; `PROTO-01/02` drift in 3 model protos vs both clients.
+  packaging latest run cancelled; `PROTO-01/02` drift in 3 model protos vs both clients (the 2026-11-17 state; both clients synced them on 2026-11-21 — today's drift is in `grpc/service.proto`, see §11).
 - Probes attempt real execution: `SEC-01` (F004) launches the server and reports `blocked`
   with the genuine `libprotobuf.so.33.4.0` missing-lib error in this checkout (the dynamic
   runtime triplet is absent here); commercial license/loopback probes report `blocked`
@@ -195,7 +195,7 @@ A small set of evaluator types, all evidence-driven:
 | `SRC-*` coverage | Latest CI artifact numbers (73.16% headline; handwritten recalc) — but **no branch data, no complete denominator** → reported as partial/pending until M0 | Full >90% line/func + ≥85% branch gate from `check_coverage.py` |
 | `SRC-*` test deliverables | Which required test files exist/registered; skip count from latest results | Real-transport suites present & passing |
 | `PKG-*` | Commercial packaging run status via `gh` (currently **fail**) | Passing run + verified artifact |
-| `PROTO-*` | Drift detector: canonical vs vendored proto diff (currently **3 files differ**) — labeled drift, not proof | Reconciled + real .NET round trips |
+| `PROTO-*` | Drift detector: canonical vs vendored proto diff (3 model protos differed on 2026-11-17 and were synced on 2026-11-21; the drift today is in `grpc/service.proto`, which the detector does not compare — §11) — labeled drift, not proof | Reconciled + real .NET round trips |
 | `SEC-*`, `LIC-*`, `LOOP-*` | Probes built; report `blocked` where the subject binary/behavior doesn't exist yet (e.g. commercial build fails) | Probes execute real checks and report pass/fail |
 | `REST/GRPC/DOTNET/E2E/CORP/PERF/...` | `pending` (acceptance runs not built) | Ingested structured evidence |
 
@@ -251,7 +251,7 @@ This table is the point: the tool gives a **truthful progress picture immediatel
 | **G2** | globs `OdbDesignLib/protoc/*.proto` only (`:134`) | PROTO-03: "complete shipped proto graph" (27 files = 26 models + `grpc/service.proto`) | `service.proto` is never compared |
 | **G3** | `ev_coverage` (`:211-253`) parses a local tracefile (`release-readiness/evidence/coverage.info` or `--evidence-dir`); nothing is downloaded; `--candidate` is never checked against it | "coverage ≥ threshold from latest CI artifact" | a tracefile produced for another commit can turn M0-01/SRC-01 green; CI's own artifact is never read |
 
-**Live consequence of G2 (found 2026-12-03).** Canonical `OdbDesignServer/protoc/grpc/service.proto` gained `optional uint64 total_records = 2;` on the batch response in `34f142f6` (2026-11-21; on `development` and `nam20485`, not yet on `main`/`release`). Both clients' vendored copies lack it: blob `ddadf3bc…` canonical against `11738c83…` on both clients' `main` (the 3D client last synced its protos on 2026-11-20, one day before the field landed; the info client on 2026-11-01). All 26 model protos match byte for byte, so the checker reports no drift. The field is additive and wire-compatible, but neither client can verify batch completeness, which is the contract the field exists for, and the main plan's §8.7 note that the service proto "matched both vendored clients" dates from 2026-11-17. Syncing the two clients is C4 work, separate from this section; the point here is that the checker cannot see it.
+**Live consequence of G2 (found 2026-12-03).** Canonical `OdbDesignServer/protoc/grpc/service.proto` gained `optional uint64 total_records = 2;` on the batch response in `34f142f6` (2026-11-21; on `development` and `nam20485`, not yet on `main`/`release`). Both clients' vendored copies lack it: blob `ddadf3bc…` canonical against `11738c83…` on both clients' `main`. Both clients last synced their protos on 2026-11-21 (3D client `59ded85f`, info client `4aa1f9d5`), the day the server added the field, and the synced `service.proto` does not contain it. All 26 model protos match byte for byte on both clients' `main` today (2026-12-04, compared by blob SHA through the contents API): the three model-proto differences recorded in §0 and §6 are the 2026-11-17 state, synced on 2026-11-21. So the checker reports no drift, because the one file that drifted is the one it does not compare. The field is additive and wire-compatible, but neither client can verify batch completeness, which is the contract the field exists for, and the main plan's §8.7 note that the service proto "matched both vendored clients" dates from 2026-11-17. Syncing the two clients is C4 work, separate from this section; the point here is that the checker cannot see it.
 
 **Design.**
 

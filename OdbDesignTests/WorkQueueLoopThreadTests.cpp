@@ -195,10 +195,13 @@ namespace Odb::Test
         loop.addWorkItem(WorkItem{ 2 });
 
         loop.startProcessing();
-        // The loop must reach the failing item before the stop lands, or the
-        // stop alone could end the loop with nothing processed. Wait for the
-        // processor to have recorded that item; stopProcessing() then joins
-        // the loop thread, so the snapshot below is read after the thread ran.
+        // Wait for the processor to have recorded the failing item, so the
+        // test does not depend on where the stop lands relative to the loop
+        // thread's start. The loop's own exit rule (it ends only once stopped
+        // AND the queue is empty or an item has failed; items are popped only
+        // after successful processing) would give the same result without the
+        // wait. With it, the snapshot below is read after the processor has
+        // provably run.
         const bool reachedFailingItem = waitFor([&] { return recorder.snapshot().size() == 1; },
                                                  std::chrono::milliseconds(2000));
         // stop before asserting: a fatal assertion would otherwise return with
