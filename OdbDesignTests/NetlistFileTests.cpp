@@ -444,7 +444,7 @@ namespace Odb::Test
     {
         // Regression guard for a platform dependence fixed with std::stoull: with
         // std::stoul (unsigned long is 32 bits wide on Windows) this value raised a
-        // sliced std::exception there instead of a parse_error.
+        // std::out_of_range there instead of a parse_error.
         TempDir dir("Serial_AboveMax");
         const auto cadnetDir = writeCadnet(dir, "$4294967296 TOOBIG\n");
 
@@ -452,30 +452,17 @@ namespace Odb::Test
         EXPECT_THROW(netlist.Parse(), parse_error);
     }
 
-    TEST(NetlistFileTests, Parse_SerialNumber_BeyondUint64_ThrowsSlicedStdException)
+    TEST(NetlistFileTests, Parse_SerialNumber_BeyondUint64_ThrowsOutOfRange)
     {
-        // DOCUMENTED DEFECT: std::stoull raises std::out_of_range for values
-        // beyond unsigned long long, but NetlistFile's catch-all handler rethrows
-        // via "throw e" with e declared as std::exception& (NetlistFile.cpp:
-        // 285-292), so the exception is SLICED: it surfaces to callers as a
-        // plain std::exception: the type is erased, and with libstdc++ so is
-        // the message (MSVC keeps what()). Correct
-        // behaviour: "throw;" preserving std::out_of_range. Pinned with a
-        // typeid check so the fix flips this test.
+        // std::stoull raises std::out_of_range for values beyond unsigned long
+        // long long, and the parser's catch-all handler rethrows the ORIGINAL
+        // exception, so the concrete type reaches the caller.
         TempDir dir("Serial_OutOfRange");
         const auto cadnetDir = writeCadnet(dir, "$99999999999999999999 HUGE\n");
 
         NetlistFile netlist(cadnetDir);
-        try
-        {
-            netlist.Parse();
-            FAIL() << "expected an exception for the huge serial number";
-        }
-        catch (const std::exception& e)
-        {
-            EXPECT_EQ(typeid(e), typeid(std::exception))
-                << "exception type preserved: " << typeid(e).name();
-        }
+
+        EXPECT_THROW(netlist.Parse(), std::out_of_range);
     }
 
     TEST(NetlistFileTests, Parse_SerialNumber_Negative_ThrowsParseError)
@@ -611,94 +598,75 @@ namespace Odb::Test
         }
     }
 
-    TEST(NetlistFileTests, Parse_NetPoint_NonNumericNetNumber_ThrowsSlicedStdException)
+    TEST(NetlistFileTests, Parse_NetPoint_NonNumericNetNumber_ThrowsInvalidArgument)
     {
-        // DOCUMENTED DEFECT: std::stoull raises std::invalid_argument for
-        // non-numeric payloads, but the catch-all handler rethrows via
-        // "throw e" with e declared as std::exception& (NetlistFile.cpp:
-        // 285-292), slicing it to a plain std::exception. Correct behaviour:
-        // "throw;" preserving std::invalid_argument. A hostile value must
-        // never parse successfully -- it does not, but its type is erased.
+        // std::stoull raises std::invalid_argument for a non-numeric net number,
+        // and the parser's catch-all handler rethrows the ORIGINAL exception, so
+        // the concrete type reaches the caller. A hostile value never parses
+        // successfully.
         TempDir dir("NetPointBadNumber");
         const auto cadnetDir = writeCadnet(dir, "abc 0.002 1 2\n");
 
         NetlistFile netlist(cadnetDir);
-        try
-        {
-            netlist.Parse();
-            FAIL() << "expected an exception for the non-numeric net number";
-        }
-        catch (const std::exception& e)
-        {
-            EXPECT_EQ(typeid(e), typeid(std::exception))
-                << "exception type preserved: " << typeid(e).name();
-        }
+
+        EXPECT_THROW(netlist.Parse(), std::invalid_argument);
     }
 
-    TEST(NetlistFileTests, Parse_GarbageLine_ThrowsSlicedStdException)
+    TEST(NetlistFileTests, Parse_GarbageLine_ThrowsInvalidArgument)
     {
-        // Any line that is not comment/UNITS/H/$ falls into the net-point
-        // branch and fails on the non-numeric net number -- sliced to plain
-        // std::exception by the same rethrow defect (NetlistFile.cpp:285-292).
+        // Any line that is not comment/UNITS/H/$ falls into the net-point branch
+        // and fails on the non-numeric net number: std::invalid_argument,
+        // rethrown by the parser as the original exception.
         TempDir dir("GarbageLine");
         const auto cadnetDir = writeCadnet(dir, "hello world\n");
 
         NetlistFile netlist(cadnetDir);
-        try
-        {
-            netlist.Parse();
-            FAIL() << "expected an exception for the garbage line";
-        }
-        catch (const std::exception& e)
-        {
-            EXPECT_EQ(typeid(e), typeid(std::exception))
-                << "exception type preserved: " << typeid(e).name();
-        }
+
+        EXPECT_THROW(netlist.Parse(), std::invalid_argument);
     }
 
     // ---------- missing inputs ----------
 
-    TEST(NetlistFileTests, Parse_MissingNetlistFile_ThrowsSlicedStdException)
+    TEST(NetlistFileTests, Parse_MissingNetlistFile_ThrowsInvalidOdbErrorNamingIt)
     {
-        // DOCUMENTED DEFECT: Parse throws invalid_odb_error when the netlist
-        // file is absent (NetlistFile.cpp:91-95), but that exception is then
-        // caught by the std::exception handler and rethrown SLICED
-        // (NetlistFile.cpp:285-292): callers observe a plain std::exception
-        // (with libstdc++ what() becomes "std::exception"; MSVC keeps the
-        // original text). Correct
-        // behaviour: "throw;" preserving invalid_odb_error.
+        // The netlist file is absent: the parser throws invalid_odb_error
+        // ("netlist file does not exist: [...]") and its catch-all handler
+        // rethrows the original exception, so the type and the diagnostic
+        // reach the caller.
         TempDir dir("MissingNetlistFile"); // directory exists, file does not
 
         NetlistFile netlist(dir.path());
+
         try
         {
             netlist.Parse();
             FAIL() << "expected an exception for the missing netlist file";
         }
-        catch (const std::exception& e)
+        catch (const Odb::Lib::FileModel::invalid_odb_error& e)
         {
-            EXPECT_EQ(typeid(e), typeid(std::exception))
-                << "exception type preserved: " << typeid(e).name();
+            EXPECT_NE(std::string(e.what()).find("netlist file does not exist"), std::string::npos)
+                << "what(): " << e.what();
         }
     }
 
-    TEST(NetlistFileTests, Parse_MissingDirectory_ThrowsSlicedStdException)
+    TEST(NetlistFileTests, Parse_MissingDirectory_ThrowsInvalidOdbErrorNamingIt)
     {
-        // Same slicing as the missing-file case (NetlistFile.cpp:285-292 vs
-        // the invalid_odb_error at NetlistFile.cpp:91-95).
+        // Same path as the missing-file case: the directory does not exist, so
+        // the netlist file inside it does not either.
         TempDir dir("MissingDirectory");
         const fs::path ghost = dir.path() / "never_created";
 
         NetlistFile netlist(ghost);
+
         try
         {
             netlist.Parse();
             FAIL() << "expected an exception for the missing directory";
         }
-        catch (const std::exception& e)
+        catch (const Odb::Lib::FileModel::invalid_odb_error& e)
         {
-            EXPECT_EQ(typeid(e), typeid(std::exception))
-                << "exception type preserved: " << typeid(e).name();
+            EXPECT_NE(std::string(e.what()).find("netlist file does not exist"), std::string::npos)
+                << "what(): " << e.what();
         }
     }
 

@@ -252,53 +252,30 @@ namespace Odb::Test
 			std::numeric_limits<std::uint32_t>::max());
 	}
 
-	TEST(ComponentsFileTests, Parse_MalformedIdDirective_NonNumeric_ThrowsSlicedStdException)
+	TEST(ComponentsFileTests, Parse_MalformedIdDirective_NonNumeric_ThrowsInvalidArgument)
 	{
-		// std::stoul throws std::invalid_argument for "abc"; the generic
-		// catch clause rethrows with `throw e` (ComponentsFile.cpp:786-793),
-		// slicing the concrete type to std::exception. Pinned on the dynamic
-		// type, so it flips when the concrete exception gets through unsliced.
+		// std::stoul throws std::invalid_argument for "abc"; the parser's
+		// catch-all handler rethrows the original exception, so the concrete
+		// type reaches the caller.
 		ComponentsLayerDir dir("id_bad_alpha");
 		dir.writeFile("ID=abc\n");
 
 		ComponentsFile components;
-		try
-		{
-			components.Parse(dir.layerDir());
-			FAIL() << "Parse was expected to throw";
-		}
-		catch (const std::invalid_argument&)
-		{
-			FAIL() << "invalid_argument reached the caller unsliced: update this pin";
-		}
-		catch (const std::exception& e)
-		{
-			EXPECT_EQ(typeid(e), typeid(std::exception));
-		}
+
+		EXPECT_THROW(components.Parse(dir.layerDir()), std::invalid_argument);
 	}
 
-	TEST(ComponentsFileTests, Parse_MalformedIdDirective_OutOfRange_ThrowsSlicedStdException)
+	TEST(ComponentsFileTests, Parse_MalformedIdDirective_OutOfRange_ThrowsOutOfRange)
 	{
-		// std::stoul throws std::out_of_range beyond unsigned long range;
-		// sliced to std::exception by the generic catch clause. Pinned on the
-		// dynamic type, as above.
+		// std::stoul throws std::out_of_range beyond unsigned long range; the
+		// parser's catch-all handler rethrows the original exception, so the
+		// concrete type reaches the caller.
 		ComponentsLayerDir dir("id_overflow");
 		dir.writeFile("ID=99999999999999999999\n");
 
 		ComponentsFile components;
-		try
-		{
-			components.Parse(dir.layerDir());
-			FAIL() << "Parse was expected to throw";
-		}
-		catch (const std::out_of_range&)
-		{
-			FAIL() << "out_of_range reached the caller unsliced: update this pin";
-		}
-		catch (const std::exception& e)
-		{
-			EXPECT_EQ(typeid(e), typeid(std::exception));
-		}
+
+		EXPECT_THROW(components.Parse(dir.layerDir()), std::out_of_range);
 	}
 
 	TEST(ComponentsFileTests, Parse_MalformedUnitsDirective_ThrowsParseError)
@@ -444,27 +421,23 @@ namespace Odb::Test
 		EXPECT_EQ(components.GetComponentRecords().at(0)->compName, "CANON");
 	}
 
-	TEST(ComponentsFileTests, Parse_MissingComponentsFile_ThrowsSlicedStdException)
+	TEST(ComponentsFileTests, Parse_MissingComponentsFile_ThrowsInvalidOdbErrorNamingIt)
 	{
-		// An existing comp_+_top directory without a components file throws
-		// invalid_odb_error ("components file does not exist"); the generic
-		// catch clause rethrows with `throw e` (ComponentsFile.cpp:786-793),
-		// slicing it to std::exception. Pinned on the dynamic type, so it
-		// flips when the concrete exception gets through unsliced.
+		// A components layer directory without a components file: the parser
+		// throws invalid_odb_error ("components file does not exist: [...]")
+		// and its catch-all handler rethrows the original exception.
 		ComponentsLayerDir dir("missing_file");
 		ComponentsFile components;
+
 		try
 		{
 			components.Parse(dir.layerDir());
 			FAIL() << "Parse was expected to throw";
 		}
-		catch (const Odb::Lib::FileModel::invalid_odb_error&)
+		catch (const Odb::Lib::FileModel::invalid_odb_error& e)
 		{
-			FAIL() << "invalid_odb_error reached the caller unsliced: update this pin";
-		}
-		catch (const std::exception& e)
-		{
-			EXPECT_EQ(typeid(e), typeid(std::exception));
+			EXPECT_NE(std::string(e.what()).find("components file does not exist"), std::string::npos)
+				<< "what(): " << e.what();
 		}
 	}
 
