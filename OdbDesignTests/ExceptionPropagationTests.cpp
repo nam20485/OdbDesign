@@ -1,0 +1,200 @@
+// ExceptionPropagationTests.cpp
+//
+// What a caller of the library sees when loading fails. Six file-model
+// parsers (AttrListFile, ComponentsFile, EdaDataFile, FeaturesFile,
+// MiscInfoFile, NetlistFile) and two places in DesignCache used to rethrow a
+// COPY of the object they had caught (`throw e;` after
+// `catch (std::exception& e)`). The copy is sliced to a bare std::exception
+// whose what() is "std::exception": the type is lost, and so is every
+// diagnostic the thrower wrote. They now rethrow the original (`throw;`).
+//
+// Every case drives a REAL design (the sample design with one file removed,
+// packed as an archive) or the real cache, and asserts both the
+// exception's type and the diagnostic in its message.
+
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <stdexcept>
+#include <string>
+#include <typeinfo>
+
+#include "Fixtures/FileArchiveLoadFixture.h"
+#include <App/DesignCache.h>
+#include <FileModel/Design/FileArchive.h>
+#include <FileModel/invalid_odb_error.h>
+#include <ArchiveExtractor.h>
+
+using namespace Odb::Lib::App;
+using namespace Odb::Lib::FileModel;
+using namespace Odb::Lib::FileModel::Design;
+using namespace Odb::Test::Fixtures;
+
+namespace
+{
+	namespace fs = std::filesystem;
+
+	// The path, relative to the design root, of one file each parser
+	// requires. Taken from the sample design's layout.
+	constexpr auto kLayerFeatures = "steps/step/layers/layer-1/features";
+	constexpr auto kEdaData = "steps/step/eda/data";
+	constexpr auto kNetlist = "steps/step/netlists/cadnet/netlist";
+}
+
+namespace Odb::Test
+{
+	class ExceptionPropagationTests : public FileArchiveLoadFixture
+	{
+	protected:
+		void SetUp() override
+		{
+			if (getTestDataDir().empty())
+			{
+				GTEST_SKIP() << "Test data directory not available (ODB_TEST_DATA_DIR not set)";
+				return;
+			}
+			FileArchiveLoadFixture::SetUp();
+		}
+
+		// A real ODB++ design archive <name>.tgz in the fixture's scratch
+		// directory: the sample design with `mutate` applied to its extracted
+		// root. The archive path is returned through `archive` (void, because
+		// a fatal assertion may only be used in a void function).
+		void writeDesign(const std::string& name, const std::function<void(const fs::path& root)>& mutate,
+			fs::path& archive)
+		{
+			::Utils::ArchiveExtractor extractor(getIsolatedDesignPath("sample_design.tgz").string());
+			ASSERT_TRUE(extractor.Extract());
+			const fs::path root = fs::path(extractor.GetExtractionDirectory()) / "sample_design";
+			ASSERT_TRUE(fs::is_directory(root)) << root;
+
+			mutate(root);
+
+			std::string archiveOut;
+			ASSERT_TRUE(::Utils::ArchiveExtractor::CompressDir(root.string(), m_scratchDir.string(), name, archiveOut));
+			ASSERT_FALSE(archiveOut.empty());
+			archive = fs::path(archiveOut);
+			ASSERT_TRUE(fs::is_regular_file(archive)) << archive;
+		}
+
+		// Parses the archive through the library's own entry point and
+		// asserts that it throws invalid_odb_error carrying `expectedText`.
+		void expectInvalidOdbErrorNaming(const fs::path& archive, const std::string& expectedText)
+		{
+			try
+			{
+				FileArchive fileArchive(archive.string());
+				fileArchive.ParseFileModel();
+				FAIL() << "the damaged design parsed successfully";
+			}
+			catch (const invalid_odb_error& e)
+			{
+				EXPECT_NE(std::string(e.what()).find(expectedText), std::string::npos)
+					<< "what(): " << e.what();
+			}
+			catch (const std::exception& e)
+			{
+				FAIL() << "expected invalid_odb_error, got " << typeid(e).name()
+					<< " with what(): \"" << e.what() << "\"";
+			}
+		}
+	};
+
+	// ---- file-model parsers ------------------------------------------------
+
+	TEST_F(ExceptionPropagationTests, ParseFileModel_LayerFeaturesFileMissing_ThrowsInvalidOdbErrorNamingTheFile)
+	{
+		fs::path archive;
+		bool removed = false;
+		ASSERT_NO_FATAL_FAILURE(writeDesign("zzt_no_features", [&removed](const fs::path& root)
+		{
+			removed = fs::remove(root / kLayerFeatures);
+		}, archive));
+		ASSERT_TRUE(removed) << "the features file was not there to remove: " << kLayerFeatures;
+		ASSERT_NO_FATAL_FAILURE(expectInvalidOdbErrorNaming(archive, "features file does not exist"));
+	}
+
+	TEST_F(ExceptionPropagationTests, ParseFileModel_EdaDataFileMissing_ThrowsInvalidOdbErrorNamingTheFile)
+	{
+		fs::path archive;
+		bool removed = false;
+		ASSERT_NO_FATAL_FAILURE(writeDesign("zzt_no_edadata", [&removed](const fs::path& root)
+		{
+			removed = fs::remove(root / kEdaData);
+		}, archive));
+		ASSERT_TRUE(removed) << "eda/data was not there to remove: " << kEdaData;
+		ASSERT_NO_FATAL_FAILURE(expectInvalidOdbErrorNaming(archive, "eda/data file does not exist"));
+	}
+
+	TEST_F(ExceptionPropagationTests, ParseFileModel_NetlistFileMissing_ThrowsInvalidOdbErrorNamingTheFile)
+	{
+		fs::path archive;
+		bool removed = false;
+		ASSERT_NO_FATAL_FAILURE(writeDesign("zzt_no_netlist", [&removed](const fs::path& root)
+		{
+			removed = fs::remove(root / kNetlist);
+		}, archive));
+		ASSERT_TRUE(removed) << "the netlist file was not there to remove: " << kNetlist;
+		ASSERT_NO_FATAL_FAILURE(expectInvalidOdbErrorNaming(archive, "netlist file does not exist"));
+	}
+
+	// ---- DesignCache -------------------------------------------------------
+
+	TEST_F(ExceptionPropagationTests, DesignCache_UncraftableDirectory_ThrowsFilesystemErrorNamingIt)
+	{
+		// a FILE where the cache directory's parent would have to be
+		const auto blocker = m_scratchDir / "zzt_blocker";
+		{
+			std::ofstream out(blocker, std::ios::trunc);
+			out << "x";
+		}
+		const auto impossible = blocker / "sub" / "dir";
+
+		try
+		{
+			DesignCache cache(impossible.string());
+			FAIL() << "constructing a cache on an uncreatable directory succeeded";
+		}
+		catch (const std::filesystem::filesystem_error& e)
+		{
+			// the operating system's own diagnosis, with the directory asked for
+			EXPECT_NE(std::string(e.what()).find(impossible.string()), std::string::npos)
+				<< "what(): " << e.what();
+		}
+		catch (const std::exception& e)
+		{
+			FAIL() << "expected std::filesystem::filesystem_error, got " << typeid(e).name()
+				<< " with what(): \"" << e.what() << "\"";
+		}
+	}
+
+	TEST_F(ExceptionPropagationTests, DesignCache_LoadAllFileArchivesStopOnError_CorruptArchive_ThrowsRuntimeErrorNamingTheDesign)
+	{
+		// a .tgz by name only: extraction fails in the real loader
+		const auto corrupt = m_scratchDir / "zzt_corrupt.tgz";
+		{
+			std::ofstream out(corrupt, std::ios::binary | std::ios::trunc);
+			out << "this is not a gzip archive, just text";
+		}
+
+		DesignCache cache(m_scratchDir.string());
+		try
+		{
+			cache.loadAllFileArchives(/*stopOnError=*/true);
+			FAIL() << "loading every file archive succeeded with a corrupt archive present";
+		}
+		catch (const std::runtime_error& e)
+		{
+			const std::string what(e.what());
+			EXPECT_NE(what.find("zzt_corrupt"), std::string::npos) << "what(): " << what;
+			EXPECT_NE(what.find("could not extract or parse archive"), std::string::npos) << "what(): " << what;
+		}
+		catch (const std::exception& e)
+		{
+			FAIL() << "expected std::runtime_error, got " << typeid(e).name()
+				<< " with what(): \"" << e.what() << "\"";
+		}
+	}
+}

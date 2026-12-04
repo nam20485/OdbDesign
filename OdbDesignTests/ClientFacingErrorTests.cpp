@@ -102,16 +102,18 @@ namespace Odb::Test
 			return m_service->GetLayerSymbols(&ctx, &req, response);
 		}
 
-		// The policy, in its two halves: the diagnosis reaches the client,
-		// the server's directory tree does not.
+		// The policy, in its two halves: the diagnosis (identified by
+		// `requiredText`) reaches the client, the server's directory tree does
+		// not.
 		void expectStatusNamesTheFileWithoutItsServerPath(const grpc::Status& status,
-			const std::string& expectedMessage)
+			const std::string& requiredText)
 		{
 			ASSERT_EQ(status.error_code(), grpc::StatusCode::INTERNAL)
 				<< "status: " << status.error_message();
-			EXPECT_EQ(status.error_message(), expectedMessage);
+			EXPECT_NE(status.error_message().find(requiredText), std::string::npos)
+				<< "status: " << status.error_message();
 			EXPECT_EQ(status.error_message().find(m_scratchDir.string()), std::string::npos)
-				<< "the status carries the server's cache directory";
+				<< "the status carries the server's cache directory: " << status.error_message();
 		}
 
 		std::shared_ptr<DesignCache> m_sharedDesignCache;
@@ -128,8 +130,9 @@ namespace Odb::Test
 		Odb::Lib::Protobuf::ProductModel::Design response;
 		const auto status = callGetDesign("zzt_no_misc_info", &response);
 
-		ASSERT_NO_FATAL_FAILURE(expectStatusNamesTheFileWithoutItsServerPath(status,
-			"Internal server error: misc/info file does not exist: [info]"));
+		constexpr auto kExpected = "Internal server error: misc/info file does not exist: [info]";
+		ASSERT_NO_FATAL_FAILURE(expectStatusNamesTheFileWithoutItsServerPath(status, kExpected));
+		EXPECT_EQ(status.error_message(), kExpected);
 	}
 
 	// The same design through the handler that used to forward e.what()
@@ -141,7 +144,25 @@ namespace Odb::Test
 		GetLayerSymbolsResponse response;
 		const auto status = callGetLayerSymbols("zzt_no_misc_info", &response);
 
+		constexpr auto kExpected = "Internal server error: misc/info file does not exist: [info]";
+		ASSERT_NO_FATAL_FAILURE(expectStatusNamesTheFileWithoutItsServerPath(status, kExpected));
+		EXPECT_EQ(status.error_message(), kExpected);
+	}
+
+	// A layer's features file absent. FeaturesFile has no invalid_odb_error
+	// handler of its own, so the exception leaves through its std::exception
+	// handler — which used to rethrow a copy sliced to a bare std::exception,
+	// and the client was told nothing but "std::exception".
+	TEST_F(ClientFacingErrorTests, GetDesign_DesignMissingFeaturesFile_StatusNamesTheFileWithoutItsServerPath)
+	{
+		ASSERT_NO_FATAL_FAILURE(writeDesignWithout("zzt_no_features", "steps/step/layers/layer-1/features"));
+
+		Odb::Lib::Protobuf::ProductModel::Design response;
+		const auto status = callGetDesign("zzt_no_features", &response);
+
+		// The parser's message does not say which layer (it prints the empty
+		// result of the file lookup), so only the diagnosis is asserted here.
 		ASSERT_NO_FATAL_FAILURE(expectStatusNamesTheFileWithoutItsServerPath(status,
-			"Internal server error: misc/info file does not exist: [info]"));
+			"Internal server error: features file does not exist"));
 	}
 }

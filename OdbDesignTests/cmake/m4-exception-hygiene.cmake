@@ -1,4 +1,8 @@
 # Per-workstream test registration fragment — exception hygiene (closure wave
-# follow-up): what a gRPC client is told when a design fails to load.
+# follow-up): what callers are told when a design fails to load.
+#   ClientFacingErrorTests.cpp  — the gRPC status a client receives
+#   ExceptionPropagationTests.cpp — the exception type and message a library
+#                                  caller receives
 target_sources(OdbDesignTests PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/ClientFacingErrorTests.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/ClientFacingErrorTests.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/ExceptionPropagationTests.cpp")
