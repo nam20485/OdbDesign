@@ -9,6 +9,7 @@
 #include "FileModel/Design/RgbColor.h"
 #include "FileModel/Design/FileArchive.h"
 #include "FileModel/parse_error.h"
+#include "Fixtures/IsolatedDesignArchive.h"
 #include "Fixtures/TestDataFixture.h"
 
 #include <gtest/gtest.h>
@@ -16,6 +17,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <ostream>
 #include <sstream>
 #include <array>
@@ -487,22 +489,25 @@ TEST(ToolsFileTests, FromProtobuf_NumPresence_Tracked)
 
 TEST(ToolsFileTests, RealDesigns_LayersCarryParsedTools)
 {
-	const char* testDataDir = std::getenv("ODB_TEST_DATA_DIR");
-	if (testDataDir == nullptr || testDataDir[0] == '\0')
-	{
-		GTEST_SKIP() << "ODB_TEST_DATA_DIR not set";
-	}
-
-	// designodb_rigidflex carries 8 tools files; sample_design carries 2
+	// designodb_rigidflex carries 8 tools files; sample_design carries 2.
+	// Each is parsed from an isolated copy: extraction happens next to the archive,
+	// and the shared test-data directory stays read-only.
+	auto designsParsed = 0;
 	for (const auto* designName : { "designodb_rigidflex.tgz", "sample_design.tgz" })
 	{
-		const auto designPath = fs::path(testDataDir) / designName;
-		if (!fs::exists(designPath))
+		const auto pIsolated = Odb::Test::Fixtures::IsolatedDesignArchive::TryCopy(designName);
+		if (pIsolated == nullptr)
 		{
-			GTEST_SKIP() << designName << " not in test data dir";
+			// A missing archive drops one design from the run, not the whole
+			// test: the others are still checked. Only when no design is
+			// available does the test skip (below), so a half-populated data
+			// directory cannot read as "skipped" while hiding a real failure.
+			std::cout << "[     SKIP ] " << designName
+				<< " not available (ODB_TEST_DATA_DIR unset or archive absent)\n";
+			continue;
 		}
 
-		FileArchive archive(designPath.string());
+		FileArchive archive(pIsolated->path().string());
 		ASSERT_TRUE(archive.ParseFileModel()) << "failed to parse " << designName;
 
 		// walk steps -> layers; every layer with a tools file must expose
@@ -524,24 +529,25 @@ TEST(ToolsFileTests, RealDesigns_LayersCarryParsedTools)
 		}
 
 		EXPECT_GT(toolRecordsSeen, 0U) << "no tool records parsed from " << designName;
+		++designsParsed;
+	}
+
+	if (designsParsed == 0)
+	{
+		GTEST_SKIP() << "no design archive available (ODB_TEST_DATA_DIR unset or archives absent)";
 	}
 }
 
 TEST(MatrixColorTests, RealDesigns_LayerColorsRoundTripThroughProtobuf)
 {
-	const char* testDataDir = std::getenv("ODB_TEST_DATA_DIR");
-	if (testDataDir == nullptr || testDataDir[0] == '\0')
+	// Parsed from an isolated copy so extraction never touches the shared directory.
+	const auto pIsolated = Odb::Test::Fixtures::IsolatedDesignArchive::TryCopy("sample_design.tgz");
+	if (pIsolated == nullptr)
 	{
-		GTEST_SKIP() << "ODB_TEST_DATA_DIR not set";
+		GTEST_SKIP() << "sample_design.tgz not available (ODB_TEST_DATA_DIR unset or archive absent)";
 	}
 
-	const auto designPath = fs::path(testDataDir) / "sample_design.tgz";
-	if (!fs::exists(designPath))
-	{
-		GTEST_SKIP() << "sample_design.tgz not in test data dir";
-	}
-
-	FileArchive archive(designPath.string());
+	FileArchive archive(pIsolated->path().string());
 	ASSERT_TRUE(archive.ParseFileModel());
 
 	const auto& matrix = archive.GetMatrixFile();

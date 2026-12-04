@@ -64,6 +64,8 @@ Only after that comment is posted does the merge execute.
 - **Parallel-session boundary** — #656/#651 belong to the W1 session: base-merge commits (rule 3) are pushed to their heads per this machine, but their review threads are resolved by their owner unless the fix is unambiguous; their PRs are surfaced to the user for merge rather than merged from under them.
 - **Shared-worktree hygiene** — every commit uses an explicit pathspec and is verified to contain only this loop's files; base-merges for other PRs happen in a throwaway worktree.
 - **No grep-style verification** — a failing lane is "fixed" only when the lane itself goes green on the production path.
+- **Gates before the approval ask** — the maintainer's approval can arm auto-merge on the PR (`autoMergeRequest`). With required checks green, that approval merges instantly, so when only the approval is missing, run gate A and post the gate B comment first and only then ask for the approval. Query `autoMergeRequest` and run `gh pr merge <n> --disable-auto` while a PR is not ready; say that it was turned off. Learned on #660, 2026-12-02.
+- **The description is part of gate A** — check the title and body against the repository: test counts against the test binary, "tests only" against `git diff --stat base...head`, every cited test name. A body written before a later fix commit described eight production fixes as open tripwires (#660); that verdict is NOT READY until the body is rewritten.
 
 ## Implementation notes
 

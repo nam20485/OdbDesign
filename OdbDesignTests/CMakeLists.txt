@@ -151,3 +151,24 @@ endif()
 # headers from the PCH: its point is proving the TU compiles with nothing but
 # OdbDesignParser.h (no App/, no Crow).
 set_source_files_properties("ParserOnlyHeaderTests.cpp" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+
+## Per-workstream test registration fragments
+# Suites added by a workstream register themselves in their OWN file under
+# cmake/ (one file per workstream) instead of editing the source list above,
+# so parallel branches never conflict in this file. A fragment is a plain
+# target_sources() call:
+#
+#     target_sources(OdbDesignTests PRIVATE
+#         "${CMAKE_CURRENT_SOURCE_DIR}/SomethingTests.cpp")
+#
+# CMAKE_CURRENT_SOURCE_DIR is still OdbDesignTests/ inside a fragment
+# (include() does not change it). set_source_files_properties() for a
+# fragment's files belongs in the same fragment. Sources added here still
+# get the PCH and are seen by gtest_discover_tests above (PRE_TEST mode
+# lists tests from the built binary). CONFIGURE_DEPENDS re-globs on every
+# build, so a new fragment is picked up without reconfiguring by hand.
+file(GLOB ODBDESIGN_TEST_FRAGMENTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/*.cmake")
+list(SORT ODBDESIGN_TEST_FRAGMENTS)
+foreach(fragment IN LISTS ODBDESIGN_TEST_FRAGMENTS)
+    include("${fragment}")
+endforeach()
