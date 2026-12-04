@@ -220,18 +220,18 @@ Wave-2 frontier is unblocked, then delegate Wave 2.
 
 ## 9. Closure wave — driven by the measured gap (added 2026-12-03, awaiting go/no-go)
 
-**Where the number is.** At the head of [U5](https://github.com/nam20485/OdbDesign/pull/662) (`08d0a6f8`, which includes [#660](https://github.com/nam20485/OdbDesign/pull/660) and [#661](https://github.com/nam20485/OdbDesign/pull/661)): handwritten lines **81.52%** (8084 of 9917), functions 82.59%, branches 44.57% (CI coverage lane, run 47125177077). 90% means 8926 lines: **842 more**. The table below counts misses per file from that lane's raw `coverage.info`.
+**Where the number is.** At `f81e731e` on this PR's branch, with U5 and U6 included (only test changes followed): handwritten lines **84.71%** (8401 of 9917), functions 84.8% (974 of 1149), branches 46.3% (10169 of 21972) (CI coverage lane, run 47265031451). Before U6, at the head of [U5](https://github.com/nam20485/OdbDesign/pull/662) (`08d0a6f8`), the same lane measured 81.52% (8084 of 9917), so U6 recovered 317 lines. 90% means 8926 lines: **525 more**. The table below counts misses per file from that lane's raw `coverage.info`.
 
-**Where the 842 are** (lines missed at that head):
+**Where the missed lines are** (all 1,516 missed at that head; 525 of them must be covered to reach 90%):
 
 | Area | Missed | Largest files |
 |---|---|---|
-| REST controllers (`OdbDesignServer/Controllers`) | 332 | `FileModelController` 236 (six route handlers never called), `FileUploadController` 56, `DesignsController` 34 |
-| File-model parsers (`OdbDesignLib/FileModel/Design`) | 665 | `EdaDataFile` 127, `FeaturesFile` 106, `FileArchive` 97, `StandardFontsFile` 48, `ToolsFile` 38, `StepDirectory` 36, `ComponentsFile` 35, `AttrListFile` 31. Mostly error paths, plus 26 deleting destructors of objects that are never destroyed |
-| Server services (`OdbDesignServer/Services`) | 230 | `OdbDesignServiceImpl` 106, `StreamSpoolCache` 82, `DesignStreamWalker` 37 |
-| `OdbDesignLib/App` | 198 | `DesignCache` 170 (nine functions never called; this is U6's subject) |
-| CLI and app hosts | about 130 | `OdbDesignApp.cpp` 63 (0%), `OdbServerAppBase` 35, `OdbDesignServerApp` 29 |
-| Product model, Utils, the rest | about 260 | `Design.cpp` 65, `ComponentHeightTracer` 42, `libarchive_extract` 39 |
+| REST controllers (`OdbDesignServer/Controllers`) | 332 | `FileModelController` 236 (three route handlers never called, each with its route lambda: the two attribute-list routes and the POST `/filemodels` upload), `FileUploadController` 56, `DesignsController` 34 |
+| File-model parsers (`OdbDesignLib/FileModel/Design`) | 538 | `EdaDataFile` 125, `FeaturesFile` 104, `FileArchive` 48, `StandardFontsFile` 46, `ComponentHeightTracer` 42, `ToolsFile` 36, `ComponentsFile` 33, `AttrListFile` 26, `NetlistFile` 19. Mostly error paths, plus 18 of the tree's 26 deleting destructors of objects that are never destroyed. The tracer's 42 are its constructor's environment-variable parsing, the unused `getCompKey`, and the bodies of three log helpers that the U6 suite only calls with the gate closed |
+| Server services (`OdbDesignServer/Services`) | 158 | `OdbDesignServiceImpl` 101, `DesignStreamWalker` 37, `StreamSpoolCache` 12 |
+| `OdbDesignLib/App` | 101 | `DesignCache` 73 (two functions never called, `LogFailedStateRecordError` and `ResyncLruEstimate`), `OdbAppBase` 16 |
+| CLI and app hosts (`OdbDesignApp/`, and `OdbDesignServer/` outside the two directories above) | 149 | `OdbDesignApp.cpp` 63 (0%), `OdbServerAppBase` 35, `OdbDesignServerApp` 29, `GrpcServiceConfig` 22 |
+| Product model, Utils, everything else | 238 | `Design.cpp` 57, `libarchive_extract` 39, `Utf8Sanitizer` 23, `ArchiveExtractor` 23, `WorkQueueLoopThread.h` 20 |
 
 **Proposed workstreams.** Four agents, one worktree and one CMake fragment each, as in Wave 2, landing together as one PR after U6 so that the strict up-to-date rule costs one approval round instead of four.
 
@@ -243,7 +243,7 @@ Wave-2 frontier is unblocked, then delegate Wave 2.
 | **V4** | file-model remainder | +200 | The `FileArchive` suite that U5 lists and deferred (load and save paths, extraction failures), and error-path suites for the parsers listed above | U5 ([#662](https://github.com/nam20485/OdbDesign/pull/662)) |
 | **V5** | shared parsed-design fixture | CI time | One parse of each real design per suite (`SetUpTestSuite`), usable by V1–V4 and by the existing suites. The coverage lane's test phase takes 40 minutes for 770 tests because most tests re-parse a design, at about 13 seconds each in that build | none |
 
-**Arithmetic.** U6 is expected to recover most of the 170 `DesignCache` lines and large parts of the spool, product-model and tracer files; it is measured when it lands. With U6 at +250: 250 + 250 + 150 + 110 + 200 = +960, which is 91.2%. Targets will not all be met in full; the honest expectation is 89–91%. What remains is code that cannot execute in a test: the never-destroyed objects' deleting destructors and the no-op `Save()` methods (plan §5.8).
+**Arithmetic.** U6 was estimated at +250 here and measured +317, which leaves 525 to find. V1 to V4 target 710 in total (250 + 150 + 110 + 200): 525 of them reaches 90.0%, all of them 91.9% (9111 of 9917). Targets will not all be met in full. What remains is code that cannot execute in a test: the never-destroyed objects' deleting destructors (26) and the no-op `Save()` methods (plan §5.8).
 
 **Decisions for you.**
 
