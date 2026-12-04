@@ -21,6 +21,7 @@
 #include <standardfontsfile.pb.h>
 #include <vector>
 #include <Logger.h>
+#include <str_utils.h>
 
 #include <grpcpp/server_context.h>
 #include <FileModel/Design/ComponentHeightTracer.h>
@@ -65,7 +66,12 @@ namespace OdbDesignServer
                 const auto* pParseError = dynamic_cast<const Odb::Lib::FileModel::parse_error*>(&e);
                 if (pParseError == nullptr)
                 {
-                    return e.what();
+                    // Not a parse error: the text is whatever the thrower wrote, and the
+                    // file-model parsers and the cache embed the extracted archive's path in
+                    // brackets ("misc/info file does not exist: [<archive>/misc/info]"). Same
+                    // policy as the parse-error branch below: the client gets the last path
+                    // component, the full path stays in the server log.
+                    return Utils::str_redact_paths(e.what());
                 }
 
                 const auto& info = pParseError->getParseInfo();
@@ -1089,7 +1095,9 @@ namespace OdbDesignServer
             }
             catch (const std::exception& e)
             {
-                std::string error = "Internal server error: " + std::string(e.what());
+                // Through the same formatter as every other handler: a raw
+                // what() can carry the extracted archive's path.
+                std::string error = "Internal server error: " + FormatExceptionForStatus(e);
                 return { grpc::StatusCode::INTERNAL, error };
             }
         }

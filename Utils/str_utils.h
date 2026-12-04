@@ -39,6 +39,14 @@ namespace Utils
 	UTILS_EXPORT std::string str_to_lower_copy(const std::string& s);
 	UTILS_EXPORT std::string str_to_upper_copy(const std::string& s);
 
+	// Returns `message` with every bracketed ([...]) or double-quoted ("...")
+	// token that contains a path separator reduced to its last path component:
+	// "cannot open [/srv/designs/x/misc/info]" becomes "cannot open [info]".
+	// Tokens without a separator are returned as they are. For text that
+	// leaves the process (API error statuses): a path is the server's layout,
+	// which the client has no need for.
+	UTILS_EXPORT std::string str_redact_paths(const std::string& message);
+
 	//UTILS_EXPORT std::string str_replace(const std::string& s, const std::string& from, const std::string& to);	
 
 	UTILS_EXPORT bool str_iequals(const std::string& s1, const std::string& s2);	

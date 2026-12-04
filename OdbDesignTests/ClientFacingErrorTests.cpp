@@ -1,0 +1,147 @@
+// ClientFacingErrorTests.cpp
+//
+// What a gRPC client is told when a design cannot be loaded. The status text
+// is built by the service from the exception that escaped the loader
+// (FormatExceptionForStatus in OdbDesignServiceImpl.cpp). The policy written
+// there: the extracted-archive path is server layout and must not reach
+// clients of a server that may run without authentication. These tests drive
+// REAL designs through the production load path (DesignCache::FindArchivePath
+// -> extraction -> the real parsers) and assert on the status an actual
+// caller receives.
+//
+// The server's directory is known to the test (the fixture's scratch
+// directory, which the cache extracts under), so "no server path" is an
+// exact assertion and not a guess at what a path looks like.
+
+#include <gtest/gtest.h>
+#include <grpcpp/server_context.h>
+
+#include <filesystem>
+#include <memory>
+#include <string>
+
+#include "Fixtures/FileArchiveLoadFixture.h"
+#include "OdbDesignServer/Services/OdbDesignServiceImpl.h"
+#include "OdbDesignServer/Config/GrpcServiceConfig.h"
+#include <ArchiveExtractor.h>
+#include <design.pb.h>
+#include <service.grpc.pb.h>
+
+using namespace Odb::Lib::App;
+using namespace Odb::Test::Fixtures;
+using namespace OdbDesignServer::Services;
+using namespace OdbDesignServer::Config;
+using namespace Odb::Grpc;
+
+namespace
+{
+	namespace fs = std::filesystem;
+}
+
+namespace Odb::Test
+{
+	class ClientFacingErrorTests : public FileArchiveLoadFixture
+	{
+	protected:
+		void SetUp() override
+		{
+			if (getTestDataDir().empty())
+			{
+				GTEST_SKIP() << "Test data directory not available (ODB_TEST_DATA_DIR not set)";
+				return;
+			}
+			FileArchiveLoadFixture::SetUp();
+
+			m_sharedDesignCache = std::shared_ptr<DesignCache>(m_pDesignCache.release());
+			m_config = GrpcServiceConfig::CreateDefault();
+			m_service = std::make_unique<OdbDesignServiceImpl>(m_sharedDesignCache, m_config);
+		}
+
+		void TearDown() override
+		{
+			m_service.reset();
+			m_config.reset();
+			m_sharedDesignCache.reset();
+			FileArchiveLoadFixture::TearDown();
+		}
+
+		// A real ODB++ design archive named <name>.tgz in the cache's
+		// directory: the sample design with the relative file `removed`
+		// deleted.
+		void writeDesignWithout(const std::string& name, const fs::path& removed)
+		{
+			::Utils::ArchiveExtractor extractor(getIsolatedDesignPath("sample_design.tgz").string());
+			ASSERT_TRUE(extractor.Extract());
+			const fs::path root = fs::path(extractor.GetExtractionDirectory()) / "sample_design";
+			ASSERT_TRUE(fs::is_directory(root)) << root;
+			ASSERT_TRUE(fs::remove(root / removed)) << "fixture file not found: " << (root / removed);
+
+			std::string archiveOut;
+			ASSERT_TRUE(::Utils::ArchiveExtractor::CompressDir(root.string(), m_scratchDir.string(),
+				name, archiveOut));
+			ASSERT_FALSE(archiveOut.empty());
+			ASSERT_TRUE(fs::is_regular_file(fs::path(archiveOut))) << archiveOut;
+		}
+
+		grpc::Status callGetDesign(const std::string& designName,
+			Odb::Lib::Protobuf::ProductModel::Design* response)
+		{
+			grpc::ServerContext ctx;
+			GetDesignRequest req;
+			req.set_design_name(designName);
+			return m_service->GetDesign(&ctx, &req, response);
+		}
+
+		grpc::Status callGetLayerSymbols(const std::string& designName, GetLayerSymbolsResponse* response)
+		{
+			grpc::ServerContext ctx;
+			GetLayerSymbolsRequest req;
+			req.set_design_name(designName);
+			req.set_step_name("step");
+			req.set_layer_name("layer-1");
+			return m_service->GetLayerSymbols(&ctx, &req, response);
+		}
+
+		// The policy, in its two halves: the diagnosis reaches the client,
+		// the server's directory tree does not.
+		void expectStatusNamesTheFileWithoutItsServerPath(const grpc::Status& status,
+			const std::string& expectedMessage)
+		{
+			ASSERT_EQ(status.error_code(), grpc::StatusCode::INTERNAL)
+				<< "status: " << status.error_message();
+			EXPECT_EQ(status.error_message(), expectedMessage);
+			EXPECT_EQ(status.error_message().find(m_scratchDir.string()), std::string::npos)
+				<< "the status carries the server's cache directory";
+		}
+
+		std::shared_ptr<DesignCache> m_sharedDesignCache;
+		std::shared_ptr<GrpcServiceConfig> m_config;
+		std::unique_ptr<OdbDesignServiceImpl> m_service;
+	};
+
+	// misc/info absent: MiscInfoFile throws invalid_odb_error("misc/info file
+	// does not exist: [<extracted archive>/misc/info]").
+	TEST_F(ClientFacingErrorTests, GetDesign_DesignMissingMiscInfo_StatusNamesTheFileWithoutItsServerPath)
+	{
+		ASSERT_NO_FATAL_FAILURE(writeDesignWithout("zzt_no_misc_info", "misc/info"));
+
+		Odb::Lib::Protobuf::ProductModel::Design response;
+		const auto status = callGetDesign("zzt_no_misc_info", &response);
+
+		ASSERT_NO_FATAL_FAILURE(expectStatusNamesTheFileWithoutItsServerPath(status,
+			"Internal server error: misc/info file does not exist: [info]"));
+	}
+
+	// The same design through the handler that used to forward e.what()
+	// verbatim instead of going through the formatter.
+	TEST_F(ClientFacingErrorTests, GetLayerSymbols_DesignMissingMiscInfo_StatusNamesTheFileWithoutItsServerPath)
+	{
+		ASSERT_NO_FATAL_FAILURE(writeDesignWithout("zzt_no_misc_info", "misc/info"));
+
+		GetLayerSymbolsResponse response;
+		const auto status = callGetLayerSymbols("zzt_no_misc_info", &response);
+
+		ASSERT_NO_FATAL_FAILURE(expectStatusNamesTheFileWithoutItsServerPath(status,
+			"Internal server error: misc/info file does not exist: [info]"));
+	}
+}

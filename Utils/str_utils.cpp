@@ -10,6 +10,70 @@ namespace Utils
 
     static bool case_insensitive_compare(const std::string& s1, const std::string& s2);
 
+    namespace
+    {
+        bool is_path_separator(char c)
+        {
+            return c == '/' || c == '\\';
+        }
+
+        // The last component of `path` judged by separators alone, with no
+        // filesystem query, so the result is the same on every platform:
+        // "/srv/designs/x/misc/info" -> "info", "/srv/designs/x/misc/" -> "misc",
+        // "C:\\srv\\info" -> "info". A separator-only path has no name; "/" is
+        // returned for it.
+        std::string last_path_component(const std::string& path)
+        {
+            std::size_t end = path.size();
+            while (end > 1 && is_path_separator(path[end - 1]))
+            {
+                --end;
+            }
+            const auto last_separator = path.find_last_of("/\\", end - 1);
+            if (last_separator == std::string::npos)
+            {
+                return path.substr(0, end);
+            }
+            return last_separator + 1 == end ? "/" : path.substr(last_separator + 1, end - last_separator - 1);
+        }
+    }
+
+    std::string str_redact_paths(const std::string& message)
+    {
+        std::string redacted;
+        redacted.reserve(message.size());
+        std::size_t pos = 0;
+        while (pos < message.size())
+        {
+            const char opener = message[pos];
+            if (opener != '[' && opener != '"')
+            {
+                redacted.push_back(opener);
+                ++pos;
+                continue;
+            }
+
+            const char closer = opener == '[' ? ']' : '"';
+            const auto close = message.find(closer, pos + 1);
+            // An unterminated token runs to the end of the text
+            const auto content_end = close == std::string::npos ? message.size() : close;
+            const auto content = message.substr(pos + 1, content_end - pos - 1);
+
+            redacted.push_back(opener);
+            redacted += content.find_first_of("/\\") == std::string::npos
+                ? content
+                : last_path_component(content);
+            redacted.push_back(closer);
+
+            if (close == std::string::npos)
+            {
+                break;
+            }
+            pos = close + 1;
+        }
+        return redacted;
+    }
+
     //! std::isspace(char) can only handle chars in the range [0,255] 
     //! so we need to cast the it's argument to unsigned char
     // trim from start (in place)

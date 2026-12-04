@@ -189,4 +189,69 @@ namespace Odb::Test
         ASSERT_NE(it, values.cend());
         EXPECT_EQ(*it, "TWO");
     }
+
+    // ---- path redaction for text that leaves the process ---------------
+
+    TEST(StringUtilsTests, RedactPaths_BracketedPath_ReducedToItsLastComponent)
+    {
+        EXPECT_EQ(str_redact_paths("misc/info file does not exist: [/srv/designs/x/sample/misc/info]"),
+            "misc/info file does not exist: [info]");
+    }
+
+    TEST(StringUtilsTests, RedactPaths_QuotedPath_ReducedToItsLastComponent)
+    {
+        EXPECT_EQ(str_redact_paths("cannot open \"/srv/designs/x/features\": denied"),
+            "cannot open \"features\": denied");
+    }
+
+    TEST(StringUtilsTests, RedactPaths_BackslashSeparatedPath_ReducedOnEveryPlatform)
+    {
+        // judged by separators alone: no filesystem query, so the same result
+        // whether or not the host treats a backslash as a separator
+        EXPECT_EQ(str_redact_paths("cannot open [C:\\srv\\designs\\info]"), "cannot open [info]");
+    }
+
+    TEST(StringUtilsTests, RedactPaths_DirectoryWithTrailingSeparator_NamedByItsOwnName)
+    {
+        EXPECT_EQ(str_redact_paths("\"misc\" directory does not exist: [/srv/designs/x/sample/misc/]"),
+            "\"misc\" directory does not exist: [misc]");
+    }
+
+    TEST(StringUtilsTests, RedactPaths_SeparatorOnlyToken_HasNoNameToHide)
+    {
+        EXPECT_EQ(str_redact_paths("root [/] and [//]"), "root [/] and [/]");
+    }
+
+    TEST(StringUtilsTests, RedactPaths_TokensWithoutSeparator_LeftAlone)
+    {
+        const std::string message = "design [m4v2_corrupt_design] token [$0 r10] record [L 0 0 1 1]";
+        EXPECT_EQ(str_redact_paths(message), message);
+    }
+
+    TEST(StringUtilsTests, RedactPaths_SeparatorsOutsideTokens_LeftAlone)
+    {
+        // only a bracketed or quoted token is judged; free text is the
+        // thrower's wording and may legitimately contain a slash
+        const std::string message = "metric=1/2 imperial=0/1 units=MIL/100";
+        EXPECT_EQ(str_redact_paths(message), message);
+    }
+
+    TEST(StringUtilsTests, RedactPaths_UnterminatedToken_RedactedThroughEndOfText)
+    {
+        // a token left open cannot be trusted to be path-free: everything
+        // after the opener is treated as its content, and the token is closed
+        EXPECT_EQ(str_redact_paths("cannot open [/srv/designs/x/info"), "cannot open [info]");
+    }
+
+    TEST(StringUtilsTests, RedactPaths_SeveralTokens_EachJudgedOnItsOwn)
+    {
+        EXPECT_EQ(str_redact_paths("a [/p/q/one] b [two] c \"three/four\" d"),
+            "a [one] b [two] c \"four\" d");
+    }
+
+    TEST(StringUtilsTests, RedactPaths_EmptyTextAndEmptyTokens_LeftAlone)
+    {
+        EXPECT_EQ(str_redact_paths(""), "");
+        EXPECT_EQ(str_redact_paths("[] \"\" a"), "[] \"\" a");
+    }
 } // namespace Odb::Test
