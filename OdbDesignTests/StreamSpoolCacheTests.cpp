@@ -186,8 +186,10 @@ namespace
 	}
 
 	// Asserts the reader replays exactly `expected` in order and finishes
-	// clean (no failure, not short of the committed count). Uses ASSERT so a
-	// missing warm entry aborts the calling test instead of deref-null.
+	// clean (no failure, not short of the committed count). The ASSERTs below
+	// end only this function: a fatal assertion returns from the function it
+	// is written in. What ends the calling test is the
+	// ASSERT_NO_FATAL_FAILURE every caller wraps the call in.
 	void expectExactReplay(StreamSpoolCache& cache, const std::string& designName,
 		std::uint64_t generation, const std::vector<DesignChunk>& expected)
 	{
@@ -272,7 +274,7 @@ namespace Odb::Test
 			expectedSpoolSize(records));
 		EXPECT_EQ(cache.TotalSpoolBytes(), expectedSpoolSize(records));
 
-		expectExactReplay(cache, "design-a", 42, records);
+		ASSERT_NO_FATAL_FAILURE(expectExactReplay(cache, "design-a", 42, records));
 		EXPECT_EQ(cache.WarmOpens(), 1ull);
 	}
 
@@ -299,7 +301,9 @@ namespace Odb::Test
 
 		// The entry published by the FIRST commit is still warm-servable with
 		// its full committed record count.
-		expectExactReplay(cache, "design-a", 1, { records.begin(), records.end() });
+		// The parentheses keep the comma inside the braces from splitting
+		// the macro's arguments; every braced call below uses this form.
+		ASSERT_NO_FATAL_FAILURE((expectExactReplay(cache, "design-a", 1, { records.begin(), records.end() })));
 
 		// Appends after commit are refused.
 		EXPECT_FALSE(writer.Append(makeHeaderChunk(3)));
@@ -367,7 +371,7 @@ namespace Odb::Test
 		writer.Abort();
 		EXPECT_EQ(cache.EntryCount(), std::size_t(1));
 		EXPECT_EQ(collectSpoolFiles(m_scratchDir->path()).size(), std::size_t(1));
-		expectExactReplay(cache, "design-a", 7, { records.begin(), records.end() });
+		ASSERT_NO_FATAL_FAILURE((expectExactReplay(cache, "design-a", 7, { records.begin(), records.end() })));
 	}
 
 	TEST_F(StreamSpoolCacheTests, Writer_UncommittedDestructor_AbortsAndDeletesFile)
@@ -416,7 +420,7 @@ namespace Odb::Test
 		EXPECT_EQ(target.RecordsWritten(), 2ull);
 		EXPECT_TRUE(target.Commit());
 
-		expectExactReplay(cache, "design-a", 3, { chunk0, chunk1 });
+		ASSERT_NO_FATAL_FAILURE((expectExactReplay(cache, "design-a", 3, { chunk0, chunk1 })));
 	}
 
 	TEST_F(StreamSpoolCacheTests, Writer_MoveAssignment_OverOpenWriter_AbortsReplacedFile)
@@ -449,7 +453,7 @@ namespace Odb::Test
 		// Exactly one spool file remains on disk: design-a's committed one.
 		const auto spoolFiles = collectSpoolFiles(m_scratchDir->path());
 		EXPECT_EQ(spoolFiles.size(), std::size_t(1));
-		expectExactReplay(cache, "design-a", 1, { chunk0, chunk1 });
+		ASSERT_NO_FATAL_FAILURE((expectExactReplay(cache, "design-a", 1, { chunk0, chunk1 })));
 	}
 
 	// ---- Reader failure shapes ----
@@ -715,8 +719,8 @@ namespace Odb::Test
 		StreamSpoolCache::Reader probe;
 		EXPECT_FALSE(cache.TryOpenReader("design-b", 1, probe))
 			<< "the least-recently-used entry must be evicted";
-		expectExactReplay(cache, "design-a", 1, recordsA);
-		expectExactReplay(cache, "design-c", 1, recordsC);
+		ASSERT_NO_FATAL_FAILURE(expectExactReplay(cache, "design-a", 1, recordsA));
+		ASSERT_NO_FATAL_FAILURE(expectExactReplay(cache, "design-c", 1, recordsC));
 		EXPECT_EQ(cache.TotalSpoolBytes(), expectedSpoolSize(recordsA) + expectedSpoolSize(recordsC));
 		EXPECT_EQ(collectSpoolFiles(m_scratchDir->path()).size(), std::size_t(2))
 			<< "eviction must delete the victim's file";
@@ -731,8 +735,8 @@ namespace Odb::Test
 		EXPECT_FALSE(cache.TryOpenReader("design-a", 1, probe))
 			<< "the touch order must decide the second victim";
 		EXPECT_FALSE(cache.TryOpenReader("design-b", 1, probe));
-		expectExactReplay(cache, "design-c", 1, recordsC);
-		expectExactReplay(cache, "design-d", 1, recordsD);
+		ASSERT_NO_FATAL_FAILURE(expectExactReplay(cache, "design-c", 1, recordsC));
+		ASSERT_NO_FATAL_FAILURE(expectExactReplay(cache, "design-d", 1, recordsD));
 		EXPECT_EQ(cache.TotalSpoolBytes(), expectedSpoolSize(recordsC) + expectedSpoolSize(recordsD));
 		EXPECT_EQ(collectSpoolFiles(m_scratchDir->path()).size(), std::size_t(2));
 	}
@@ -762,7 +766,7 @@ namespace Odb::Test
 		// Dropping an unknown name is a no-op.
 		cache.Drop("no-such-design");
 		EXPECT_EQ(cache.EntryCount(), std::size_t(1));
-		expectExactReplay(cache, "design-b", 1, { makeHeaderChunk(0) });
+		ASSERT_NO_FATAL_FAILURE((expectExactReplay(cache, "design-b", 1, { makeHeaderChunk(0) })));
 	}
 
 	TEST_F(StreamSpoolCacheTests, DropStaleEntry_MatchingPathDrops_MismatchedPathKeepsEntry)
@@ -792,7 +796,7 @@ namespace Odb::Test
 		cache.DropStaleEntry("design-a", bogus);
 		EXPECT_EQ(cache.EntryCount(), std::size_t(1))
 			<< "a path that does not match the observed spool file must not drop the entry";
-		expectExactReplay(cache, "design-a", 2, { makeHeaderChunk(0) });
+		ASSERT_NO_FATAL_FAILURE((expectExactReplay(cache, "design-a", 2, { makeHeaderChunk(0) })));
 		EXPECT_EQ(collectSpoolFiles(m_scratchDir->path()).size(), std::size_t(1));
 	}
 
@@ -941,6 +945,14 @@ namespace Odb::Test
 		} guard;
 		ASSERT_TRUE(guard.armed) << "could not install the file-size limit";
 
+		// Scope of the limit: RLIMIT_FSIZE is per process, so for as long as
+		// the guard lives every regular-file write is capped at 4096 bytes,
+		// not only the spool's. The logger's file sink can therefore lose
+		// lines silently in that window. Pipes are not subject to the limit,
+		// so what the test prints still reaches ctest. Only diagnostics are
+		// at risk: the assertions below compare return values and on-disk
+		// state.
+
 		auto cache = makeCache();
 
 		// ~50 KB of framed records against a 4 KB file-size limit: the
@@ -1002,7 +1014,7 @@ namespace Odb::Test
 		ASSERT_EQ(spoolFiles.size(), std::size_t(1));
 		EXPECT_EQ(spoolFiles[0].parent_path(), m_scratchDir->path());
 
-		expectExactReplay(cache, hostileName, 5, { records.begin(), records.end() });
+		ASSERT_NO_FATAL_FAILURE((expectExactReplay(cache, hostileName, 5, { records.begin(), records.end() })));
 
 		cache.Drop(hostileName);
 		EXPECT_EQ(cache.EntryCount(), std::size_t(0));

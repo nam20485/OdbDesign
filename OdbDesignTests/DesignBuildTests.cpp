@@ -311,6 +311,8 @@ namespace Odb::Test
 			ASSERT_NE(pComponentsFile, nullptr);
 			for (const auto& pComponentRecord : pComponentsFile->GetComponentRecords())
 			{
+				ASSERT_LT(pComponentRecord->pkgRef, packageRecords.size())
+					<< "fixture CMP pkgRef out of package roster range";
 				expected.push_back({ pComponentRecord->compName, pComponentRecord->partName,
 					packageRecords[pComponentRecord->pkgRef]->name, pComponentRecord->index,
 					side, pComponentRecord->id });
@@ -481,8 +483,13 @@ namespace Odb::Test
 		// Full flavor: exact roster sizes, vectors and ByName maps aligned.
 		const auto full = pDesign->to_protobuf(/*includeNormalizedLists=*/true);
 		ASSERT_NE(full, nullptr);
-		EXPECT_EQ(full->name(), pDesign->GetName());
-		EXPECT_EQ(full->nets_size(), static_cast<int>(kNetRecordCount));
+		// Build() does not assign the design name: the assignment is
+		// commented out in Design::Build, and to_protobuf serializes m_name
+		// as it is. The name is empty on both sides today; pinned as such, so
+		// that wiring the name in is a visible change to this test.
+		EXPECT_TRUE(full->name().empty());
+		EXPECT_TRUE(pDesign->GetName().empty());
+		ASSERT_EQ(full->nets_size(), static_cast<int>(kNetRecordCount));
 		EXPECT_EQ(full->packages_size(), static_cast<int>(kPackageRecordCount));
 		EXPECT_EQ(full->components_size(), static_cast<int>(kTotalComponentCount));
 		EXPECT_EQ(full->parts_size(), static_cast<int>(kDistinctPartNameCount));
@@ -781,7 +788,7 @@ namespace Odb::Test
 		// component/pin objects carrying the same identity.
 		const auto pMessage = net.to_protobuf();
 		ASSERT_NE(pMessage, nullptr);
-		EXPECT_EQ(pMessage->pinconnections_size(), 2);
+		ASSERT_EQ(pMessage->pinconnections_size(), 2);
 		EXPECT_EQ(pMessage->pinconnections(0).name(), "U1-A2");
 
 		Net reparsed("", 0);
@@ -822,7 +829,7 @@ namespace Odb::Test
 		const auto pMessage = design.to_protobuf(/*includeNormalizedLists=*/false);
 		ASSERT_NE(pMessage, nullptr);
 		ASSERT_TRUE(pMessage->has_connectivity());
-		EXPECT_EQ(pMessage->connectivity().nets_size(), 1);
+		ASSERT_EQ(pMessage->connectivity().nets_size(), 1);
 		EXPECT_EQ(pMessage->connectivity().nets(0).ordinal(), 9u);
 		EXPECT_EQ(pMessage->connectivity().nets(0).name(), "net9");
 		EXPECT_EQ(pMessage->connectivity().components_size(), 0)

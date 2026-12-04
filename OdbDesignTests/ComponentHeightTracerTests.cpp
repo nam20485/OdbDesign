@@ -201,7 +201,12 @@ namespace Odb::Test
 		ASSERT_GE(count, 0) << "tracer counter oracle broke";
 
 		auto& tracer = ComponentHeightTracer::instance();
-		tracer.setMaxFailuresToTrace(count + 5);
+
+		// One unit of budget: the gate is the only way the failure count can
+		// be observed, and with a single unit one wrongly marked call closes
+		// it. (With more units every call below could mark and each check
+		// would still read open.)
+		tracer.setMaxFailuresToTrace(count + 1);
 		ASSERT_TRUE(tracer.shouldTraceFailure());
 
 		// Populated height: ".comp_height" at index 0 AND key "0" present.
@@ -254,9 +259,18 @@ namespace Odb::Test
 		tracer.logGrpcResponse(comp, 1u, emptyTable, {});
 		tracer.logRestResponse(comp, 1u, populated, attributeNames);
 
-		EXPECT_FALSE(tracer.shouldTraceFailure())
-			<< "gated logging must not consume failure budget (missing key0 included)";
+		// With the gate closed, an unnamed component is not traced.
 		EXPECT_FALSE(tracer.shouldTrace("ZZT_GATED_COMPONENT", 1u));
+
+		// Whether the calls consumed budget is observable only through the
+		// gate, and a gate closed at `count` reads closed for any count:
+		// `count + k < count` is false for every k. One unit of budget makes
+		// the difference visible: with the limit at `count + 1` the gate
+		// reads open exactly while nothing was marked.
+		tracer.setMaxFailuresToTrace(count + 1);
+		EXPECT_TRUE(tracer.shouldTraceFailure())
+			<< "gated logging consumed failure budget (missing key0 included): "
+			   "the failure count is now " << calibrateFailureCount() << ", was " << count;
 
 		leaveGateOpen(count);
 	}

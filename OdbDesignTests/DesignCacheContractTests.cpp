@@ -74,9 +74,12 @@ namespace Odb::Test
         // and a load is outstanding until its pre-serialization has finished
         // too (parse and response build are both counted in the same
         // bookkeeping), so the drain can take parse + full response build.
-        // On the coverage runner that combined span was measured at 133-368 s
-        // for sample_design alone (ResponseCacheTests.cpp); this bound is
-        // twice the parse budget so that healthy-but-slow work is not failed.
+        // On the coverage runner, parse + background pre-serialization of
+        // sample_design takes 100-300 s, and sibling tests of that suite
+        // measured 133-368 s (ResponseCacheTests.cpp); this bound is twice
+        // the parse budget so that healthy-but-slow work is not failed.
+        // This test itself took 197 s for designodb_rigidflex in the coverage
+        // lane (run 47265031451).
         constexpr auto kDestructorTimeout = 2 * kParseTimeout;
 
         // Bounded poll for state that changes on background threads.
@@ -800,8 +803,10 @@ namespace Odb::Test
                 // Keep waiting instead of terminating: the cache is being
                 // destroyed on the other thread, so this thread must not touch
                 // it or leave the scope. Terminating would kill every remaining
-                // test when the binary is run directly. A real hang is ended by
-                // ctest's per-test timeout when the suite runs under ctest.
+                // test when the binary is run directly. Nothing else bounds
+                // this wait: no per-test timeout is configured for the gtest
+                // entries, so a real hang ends only when the test process is
+                // killed from outside (under CI, with the job's time limit).
                 drainFuture.wait();
             }
         }
