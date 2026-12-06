@@ -206,13 +206,13 @@ namespace Odb::Lib::FileModel::Design
 
 						auto strSerialNumber = token;
 						strSerialNumber.erase(0, 1); // remove leading '$'
-						auto ulSerialNumber = std::stoul(strSerialNumber);
-						if (ulSerialNumber > UINT_MAX)
+						auto ullSerialNumber = std::stoull(strSerialNumber); // stoull, not stoul: unsigned long is 32 bits wide on Windows
+						if (ullSerialNumber > UINT_MAX)
 						{
 							throw_parse_error(m_path, line, token, lineNumber);
 						}			
 
-						auto unSerialNumber = static_cast<unsigned int>(ulSerialNumber);
+						auto unSerialNumber = static_cast<unsigned int>(ullSerialNumber);
 
 						// net name
 						if (!(lineStream >> token))
@@ -236,13 +236,13 @@ namespace Odb::Lib::FileModel::Design
 							throw_parse_error(m_path, line, token, lineNumber);
 						}
 
-						auto ulNetNumber = std::stoul(token);
-						if (ulNetNumber >= UINT_MAX)
+						auto ullNetNumber = std::stoull(token); // stoull for the same reason as the serial number
+						if (ullNetNumber >= UINT_MAX)
 						{
 							throw_parse_error(m_path, line, token, lineNumber);
 						}
 
-						auto unNetNumber = static_cast<unsigned int>(ulNetNumber);
+						auto unNetNumber = static_cast<unsigned int>(ullNetNumber);
 
 						auto pNetPointRecord = std::make_shared<NetPointRecord>();
 						pNetPointRecord->netNumber = unNetNumber;

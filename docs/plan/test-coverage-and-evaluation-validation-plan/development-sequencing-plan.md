@@ -167,6 +167,10 @@ Parallel subagents editing the **same file** will conflict. The main contention 
   adds test sources). **Sequence U1 first** (it owns the refactor), then let Wave-2 agents add
   *separate test files*; coordinate the CMake edits (one agent owns CMake wiring, or split into
   per-suite `.cmake` includes so additions don't collide).
+  **Done 2026-12-02 ([#662](https://github.com/nam20485/OdbDesign/pull/662)):** the per-workstream
+  includes exist. A workstream registers its tests in its own `OdbDesignTests/cmake/<workstream>.cmake`
+  (`target_sources`), never in the `add_executable` list. Wave 2's three PRs conflicted in that list
+  on every base-merge; later waves will not.
 - **`scripts/release_readiness.py` / registry**: C2 extends probes; X2 builds the aggregator.
   Give the checker engine a single owner per wave to avoid merge churn; C2/X2 add evaluators
   against a stable interface.
