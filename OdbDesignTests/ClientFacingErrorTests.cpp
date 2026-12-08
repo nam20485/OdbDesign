@@ -257,11 +257,16 @@ namespace Odb::Test
 		Odb::Lib::Protobuf::ProductModel::Design response;
 		ASSERT_EQ(callGetDesign("zzt_first", &response).error_code(), grpc::StatusCode::INTERNAL);
 
-		// a directory that does not lie under the first one
+		// a directory that does not lie under the first one. Both compared
+		// with their links resolved: the fixture's directory is written that
+		// way, a managed temporary one is not (macOS: /var and /private/var)
+		const auto firstDirectory = fs::weakly_canonical(m_scratchDir);
 		auto moved = TestUtils::createManagedTempDirectory("odbtest_moved");
 		ASSERT_NE(moved, nullptr);
-		ASSERT_EQ(moved->path().string().find(m_scratchDir.string()), std::string::npos)
-			<< moved->path() << " lies under " << m_scratchDir;
+		const auto movedDirectory = fs::weakly_canonical(moved->path());
+		// the way from the first directory to the new one starts with ".."
+		ASSERT_EQ(movedDirectory.lexically_relative(firstDirectory).string().rfind("..", 0), 0)
+			<< movedDirectory << " lies under " << firstDirectory;
 		ASSERT_NO_FATAL_FAILURE(writeDesignWithout("]x", "misc/info", moved->path()));
 		m_sharedDesignCache->setDirectory(moved->path().string());
 

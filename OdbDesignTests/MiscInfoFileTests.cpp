@@ -344,8 +344,9 @@ TEST(MiscInfoFileTests, Parse_MissingInfoFile_ThrowsInvalidOdbError)
 	const auto dir = fs::temp_directory_path() / "odbdesign_miscinfo_tests" / "empty_dir";
 	fs::create_directories(dir);
 
-	// MiscInfoFile re-throws the concrete invalid_odb_error (its catch
-	// clause matches the concrete type, unlike FeaturesFile/EdaDataFile)
+	// MiscInfoFile re-throws the concrete invalid_odb_error: its catch clause
+	// for that type passes it on, and so does the generic clause that
+	// FeaturesFile/EdaDataFile rely on for it
 	MiscInfoFile info;
 	EXPECT_THROW(info.Parse(dir), Odb::Lib::FileModel::invalid_odb_error);
 }

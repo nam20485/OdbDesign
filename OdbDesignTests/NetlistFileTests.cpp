@@ -32,11 +32,13 @@
 // spec-legal net_num -1 rejection (NetlistFile.cpp:239-243 vs spec
 // p.133), the nonconformant Save header (NetlistFile.cpp:358), the
 // stubbed NetPointRecord::Save that drops every net point
-// (NetlistFile.cpp:366-370,459-462), the never-populated
-// netRecordsByName map (NetlistFile.cpp:229), and the exception SLICING
-// in the std::exception catch-all ("throw e" erases out_of_range /
-// invalid_argument / invalid_odb_error types and messages,
-// NetlistFile.cpp:285-292).
+// (NetlistFile.cpp:366-370,459-462), and the never-populated
+// netRecordsByName map (NetlistFile.cpp:229).
+//
+// The std::exception catch-all (NetlistFile.cpp:285-292) used to rethrow a
+// copy sliced to a bare std::exception. It rethrows the exception it
+// caught, as the type it is, so the tests below assert the concrete type
+// (std::out_of_range, std::invalid_argument).
 
 #include "FileModel/Design/NetlistFile.h"
 #include "FileModel/parse_error.h"

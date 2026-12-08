@@ -39,6 +39,7 @@
 #include <fstream>
 #include <limits>
 #include <map>
+#include <stdexcept>
 #include <string>
 #include <typeinfo>
 #include <vector>
@@ -784,14 +785,14 @@ TEST(EdaDataFileTests, Parse_PackageWithNonNumericBounds_ThrowsException)
 	EXPECT_THROW(edaStreamPath.Parse(dirStreamPath), Odb::Lib::FileModel::parse_error);
 
 	// ...while ymax is read with std::stof on the pre-';' token, so a
-	// non-numeric ymax surfaces as std::exception via the generic catch
-	// clause ('throw e' slices the concrete type)
+	// non-numeric ymax surfaces as std::invalid_argument: the generic catch
+	// clause rethrows the exception it caught, as the type it is
 	const auto dirStofPath = writeEdaData(
 		"UNITS=MM\n"
 		"PKG p 0.1 0 0 1 abc\n", "pkg_bad_bounds_stof");
 
 	EdaDataFile edaStofPath;
-	EXPECT_THROW(edaStofPath.Parse(dirStofPath), std::exception);
+	EXPECT_THROW(edaStofPath.Parse(dirStofPath), std::invalid_argument);
 }
 
 TEST(EdaDataFileTests, Parse_OrphanOutlineRecords_ThrowParseError)
