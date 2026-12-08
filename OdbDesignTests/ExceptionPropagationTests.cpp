@@ -20,9 +20,11 @@
 #include <iterator>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <typeinfo>
 
 #include "Fixtures/FileArchiveLoadFixture.h"
+#include "Fixtures/TestUtils.h"
 #include <App/DesignCache.h>
 #include <FileModel/Design/FileArchive.h>
 #include <FileModel/invalid_odb_error.h>
@@ -64,6 +66,19 @@ namespace
 	{
 		return p != dir && isAtOrBelow(p, dir);
 	}
+
+	// Puts the process back into its working directory, whatever leaves the
+	// scope
+	struct RestoreCurrentPath
+	{
+		fs::path saved = fs::current_path();
+
+		~RestoreCurrentPath()
+		{
+			std::error_code ec;
+			fs::current_path(saved, ec);
+		}
+	};
 }
 
 namespace Odb::Test
@@ -235,5 +250,51 @@ namespace Odb::Test
 			FAIL() << "expected std::runtime_error, got " << typeid(e).name()
 				<< " with what(): \"" << e.what() << "\"";
 		}
+	}
+
+	// A compressed member of a design that 7z refuses. The message a caller
+	// receives names the failure. The working directory used to be in it too
+	// ("cwd: [<path>]") and reached clients through error statuses, as the
+	// directory's name; it is in the server log now.
+	TEST_F(ExceptionPropagationTests, ArchiveExtractor_7zRefusesACompressedMember_MessageNamesNoDirectory)
+	{
+		auto temp = ::Odb::Test::Utils::TestUtils::createManagedTempDirectory("odbtest_7z_cwd");
+		ASSERT_NE(temp, nullptr);
+		RestoreCurrentPath restore;
+		std::error_code ec;
+		fs::current_path(temp->path(), ec);
+		ASSERT_FALSE(ec) << ec.message();
+
+		// the extension is what hands the member to 7z; the content is no
+		// compressed file
+		const auto member = temp->path() / "features.Z";
+		{
+			std::ofstream out(member, std::ios::binary | std::ios::trunc);
+			out << "this is not a compressed file, just text";
+		}
+
+		bool refused = false;
+		std::string what;
+		try
+		{
+			::Utils::ArchiveExtractor extractor(member.string());
+			extractor.Extract();
+		}
+		catch (const std::exception& e)
+		{
+			refused = true;
+			what = e.what();
+		}
+		ASSERT_TRUE(refused) << "7z accepted a file that is no archive";
+		// 7z ran and refused the file. Without the tool this test would hold
+		// for the other message, and say nothing about this one.
+		if (what.find("failed to start 7z process") != std::string::npos)
+		{
+			GTEST_SKIP() << "7z is not installed";
+		}
+		EXPECT_NE(what.find("7z command failed (exit code = "), std::string::npos) << what;
+		// neither the path nor the name of the directory the process stands in
+		EXPECT_EQ(what.find("cwd"), std::string::npos) << what;
+		EXPECT_EQ(what.find(temp->path().filename().string()), std::string::npos) << what;
 	}
 }
