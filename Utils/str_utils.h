@@ -59,20 +59,27 @@ namespace Utils
 	UTILS_EXPORT std::string str_redact_paths(const std::string& message);
 
 	// Every spelling in which `directory` can appear at the start of a path
-	// this process builds from it: as given, made absolute, and with symbolic
-	// links resolved. Duplicates are left out, and so is any form that names
-	// no directory of its own (empty, ".", a file-system root).
+	// this process builds from it: as typed, normalized, made absolute, and
+	// with symbolic links resolved. Duplicates are left out, and so is any
+	// form that names no directory of its own (empty, ".", a file-system
+	// root). A trailing separator is left as it is.
 	UTILS_EXPORT std::vector<std::string> path_root_spellings(const std::string& directory);
 
 	// Returns `message` with every occurrence of a path that lies in one of
 	// `roots` cut back to what follows the root: "cannot open
 	// [/srv/designs/x/misc/info]" becomes "cannot open [/x/misc/info]" for the
-	// root "/srv/designs". A root matches only where a path component ends:
-	// at a separator, a bracket, a quote, or the end of the text ("/srv/
-	// designs2/x" is not touched). Unlike str_redact_paths this needs no
-	// brackets to find the server's part of a path, so text chosen by a
-	// client cannot hide it. Where one root lies inside another, the longer
-	// is cut first.
+	// root "/srv/designs". A root matches only where a path begins and ends:
+	// the characters before and after it must be ones that cannot be part of
+	// a path name (a bracket, a quote, whitespace, punctuation, the end of the
+	// text) — "/srv/designs2/x" and "xdesigns" are not touched, and a root
+	// right after a separator is a directory inside another path, not its
+	// beginning. A root that is one name ("designs") is cut only inside
+	// brackets or quotes and only where a path goes on after it: elsewhere
+	// that word may be a client's own — a design is named in a status
+	// verbatim, and may itself be called "designs". Unlike str_redact_paths
+	// this needs no brackets to find the server's part of a path, so text
+	// chosen by a client cannot hide it. Where one root lies inside another,
+	// the longer is cut first.
 	UTILS_EXPORT std::string str_strip_path_roots(const std::string& message, const std::vector<std::string>& roots);
 
 	//UTILS_EXPORT std::string str_replace(const std::string& s, const std::string& from, const std::string& to);	

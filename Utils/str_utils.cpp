@@ -86,33 +86,45 @@ namespace Utils
         {
             return spellings;
         }
-        const auto add = [&spellings](const fs::path& candidate, const std::error_code& ec)
+        const auto add = [&spellings](const std::string& text)
         {
-            if (ec)
-            {
-                return;
-            }
-            // No trailing separator, so that the root matches what follows it
-            const auto normalized = candidate.lexically_normal();
-            // Nothing to remove for a form that is not a directory of its own:
-            // removing "." or "/" would edit text that is not the server's
-            if (normalized.empty() || normalized == "." || !normalized.has_relative_path())
-            {
-                return;
-            }
-            const auto text = normalized.string();
             if (std::find(spellings.begin(), spellings.end(), text) == spellings.end())
             {
                 spellings.push_back(text);
             }
         };
+        // Nothing to remove for a form that is not a directory of its own:
+        // removing "." or "/" would edit text that is not the server's
+        const auto isADirectoryOfItsOwn = [](const fs::path& form)
+        {
+            return !form.empty() && form != "." && form.has_relative_path();
+        };
 
         const fs::path given(directory);
+        const auto normalized = given.lexically_normal();
+        if (isADirectoryOfItsOwn(normalized))
+        {
+            // The text as typed is what a path is built from whenever nothing
+            // normalizes it in between (the archive extractor's fallback)
+            add(directory);
+            // Normalized: the platform's own separators, no "." and no doubled
+            // separator. A trailing separator stays ("/srv/designs/" is
+            // already normal); a root written with one ends at a component
+            // boundary by itself for str_strip_path_roots.
+            add(normalized.string());
+        }
         std::error_code ec;
-        add(given, ec);
-        add(fs::absolute(given, ec), ec);
+        const auto absolute = fs::absolute(given, ec).lexically_normal();
+        if (!ec && isADirectoryOfItsOwn(absolute))
+        {
+            add(absolute.string());
+        }
         ec.clear();
-        add(fs::weakly_canonical(given, ec), ec);
+        const auto resolved = fs::weakly_canonical(given, ec).lexically_normal();
+        if (!ec && isADirectoryOfItsOwn(resolved))
+        {
+            add(resolved.string());
+        }
         return spellings;
     }
 
@@ -125,6 +137,30 @@ namespace Utils
         std::stable_sort(ordered.begin(), ordered.end(),
             [](const std::string& a, const std::string& b) { return a.size() > b.size(); });
 
+        // True for a character that cannot be part of a path name: a
+        // separator, a bracket, a quote, whitespace, punctuation. Letters,
+        // digits, "_", ".", "-" and the bytes of a multi-byte character can.
+        const auto endsAName = [](char c)
+        {
+            const auto uc = static_cast<unsigned char>(c);
+            const bool letter = (uc >= 'a' && uc <= 'z') || (uc >= 'A' && uc <= 'Z');
+            const bool digit = uc >= '0' && uc <= '9';
+            return uc < 0x80 && !letter && !digit && c != '_' && c != '.' && c != '-';
+        };
+        // True when a path may begin at `pos`: at the start of the text, or
+        // after a character that cannot be part of a path name and is not a
+        // separator. After a separator comes a component of a path that is
+        // already under way, so the root is a directory inside another one.
+        const auto beginsAPath = [&endsAName](const std::string& text, std::size_t pos)
+        {
+            if (pos == 0)
+            {
+                return true;
+            }
+            const char before = text[pos - 1];
+            return !is_path_separator(before) && endsAName(before);
+        };
+
         std::string stripped = message;
         for (const auto& root : ordered)
         {
@@ -133,14 +169,33 @@ namespace Utils
                 continue;
             }
             // A root written with its trailing separator ends at a component
-            // boundary by itself; any other one must be followed by one
+            // boundary by itself
             const bool endsAtComponent = is_path_separator(root.back());
+            // A root that is one name ("designs", the default directory) is
+            // cut only where a path is written: inside brackets or quotes, and
+            // with a path going on after it. Elsewhere that word may be a
+            // client's own — a design is named in a status verbatim, and it
+            // may itself be called "designs".
+            auto names = root;
+            while (names.size() > 1 && is_path_separator(names.back()))
+            {
+                names.pop_back();
+            }
+            const bool isOneName = names.find_first_of("/\\") == std::string::npos;
             std::size_t pos = 0;
             while ((pos = stripped.find(root, pos)) != std::string::npos)
             {
                 const auto after = pos + root.size();
-                if (!endsAtComponent && after < stripped.size()
-                    && !is_path_separator(stripped[after]) && stripped[after] != ']' && stripped[after] != '"')
+                const bool beginsHere = isOneName
+                    ? (pos == 0 || stripped[pos - 1] == '[' || stripped[pos - 1] == '"')
+                    : beginsAPath(stripped, pos);
+                // A path goes on after the root where a separator follows it,
+                // or where the root ends in one (it was typed with it)
+                const bool pathGoesOn = endsAtComponent
+                    || (after < stripped.size() && is_path_separator(stripped[after]));
+                const bool endsHere = endsAtComponent || after == stripped.size()
+                    || endsAName(stripped[after]);
+                if (!beginsHere || !endsHere || (isOneName && !pathGoesOn))
                 {
                     pos = after;
                     continue;

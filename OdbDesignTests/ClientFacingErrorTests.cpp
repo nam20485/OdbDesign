@@ -18,10 +18,14 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
+#include <functional>
 #include <memory>
 #include <string>
+#include <system_error>
 
 #include "Fixtures/FileArchiveLoadFixture.h"
+#include "Fixtures/TestUtils.h"
 #include "OdbDesignServer/Services/OdbDesignServiceImpl.h"
 #include "OdbDesignServer/Config/GrpcServiceConfig.h"
 #include <ArchiveExtractor.h>
@@ -30,6 +34,7 @@
 
 using namespace Odb::Lib::App;
 using namespace Odb::Test::Fixtures;
+using namespace Odb::Test::Utils;
 using namespace OdbDesignServer::Services;
 using namespace OdbDesignServer::Config;
 using namespace Odb::Grpc;
@@ -75,10 +80,10 @@ namespace Odb::Test
 			FileArchiveLoadFixture::TearDown();
 		}
 
-		// A real ODB++ design archive named <name>.tgz in the cache's
-		// directory: the sample design with the relative file `removed`
-		// deleted.
-		void writeDesignWithout(const std::string& name, const fs::path& removed)
+		// A real ODB++ design archive named <name>.tgz in `directory` (the
+		// cache's directory unless given): the sample design with the relative
+		// file `removed` deleted.
+		void writeDesignWithout(const std::string& name, const fs::path& removed, const fs::path& directory = {})
 		{
 			::Utils::ArchiveExtractor extractor(getIsolatedDesignPath("sample_design.tgz").string());
 			ASSERT_TRUE(extractor.Extract());
@@ -87,8 +92,8 @@ namespace Odb::Test
 			ASSERT_TRUE(fs::remove(root / removed)) << "fixture file not found: " << (root / removed);
 
 			std::string archiveOut;
-			ASSERT_TRUE(::Utils::ArchiveExtractor::CompressDir(root.string(), m_scratchDir.string(),
-				name, archiveOut));
+			ASSERT_TRUE(::Utils::ArchiveExtractor::CompressDir(root.string(),
+				(directory.empty() ? m_scratchDir : directory).string(), name, archiveOut));
 			ASSERT_FALSE(archiveOut.empty());
 			ASSERT_TRUE(fs::is_regular_file(fs::path(archiveOut))) << archiveOut;
 		}
@@ -190,6 +195,82 @@ namespace Odb::Test
 			EXPECT_EQ(withForwardSlashes(status.error_message()),
 				"Internal server error: misc/info file does not exist: " + remainder);
 		}
+	}
+
+	// The default designs directory is a relative one-word directory
+	// ("designs"), and a design is named in a status verbatim. Cutting that
+	// one word out of the text wherever it stands would report a design whose
+	// name ends in it with the end missing.
+	TEST_F(ClientFacingErrorTests, GetDesign_RelativeDesignsDirectory_DesignNameEndingInItsNameIsNamedInFull)
+	{
+		// one word, relative to the test's working directory, and unique: the
+		// default "designs" itself may already exist there
+		const auto directoryName = "zzt_" + m_scratchDir.filename().string();
+		const auto designName = "x" + directoryName;
+		const fs::path designsDir = directoryName;
+		ASSERT_TRUE(fs::create_directory(designsDir)) << designsDir << " already exists in " << fs::current_path();
+		struct RemoveOnExit
+		{
+			fs::path path;
+			~RemoveOnExit() { std::error_code ec; fs::remove_all(path, ec); }
+		} cleanup{designsDir};
+
+		// a .tgz by name only: extraction fails in the real loader
+		const auto writeCorruptArchive = [&designsDir](const std::string& name)
+		{
+			std::ofstream out(designsDir / (name + ".tgz"), std::ios::binary | std::ios::trunc);
+			out << "this is not a gzip archive, just text";
+		};
+		writeCorruptArchive(designName);
+		// and one whose name is the directory's own
+		const auto designNamedAsTheDirectory = directoryName;
+		writeCorruptArchive(designNamedAsTheDirectory);
+
+		// this test's own cache and service, on the relative directory
+		auto cache = std::make_shared<DesignCache>(designsDir.string());
+		auto service = std::make_unique<OdbDesignServiceImpl>(cache, GrpcServiceConfig::CreateDefault());
+
+		// the loader's own wording, with each design named in full
+		for (const auto& name : {designName, designNamedAsTheDirectory})
+		{
+			SCOPED_TRACE("design name: \"" + name + "\"");
+			grpc::ServerContext ctx;
+			GetDesignRequest req;
+			req.set_design_name(name);
+			Odb::Lib::Protobuf::ProductModel::Design response;
+			const auto status = service->GetDesign(&ctx, &req, &response);
+			EXPECT_EQ(status.error_message(),
+				"Internal server error: Failed to load design \"" + name + "\": could not extract or parse archive");
+		}
+
+		service.reset();
+		cache.reset();
+	}
+
+	// The cache's directory can be changed while the service lives
+	// (DesignCache::setDirectory). The cut must follow the directory in use
+	// when the status is built, not one remembered from an earlier failure.
+	TEST_F(ClientFacingErrorTests, GetDesign_DesignsDirectoryChangedAtRuntime_StatusCutsTheCurrentOne)
+	{
+		// one failure on the fixture's directory first
+		ASSERT_NO_FATAL_FAILURE(writeDesignWithout("zzt_first", "misc/info"));
+		Odb::Lib::Protobuf::ProductModel::Design response;
+		ASSERT_EQ(callGetDesign("zzt_first", &response).error_code(), grpc::StatusCode::INTERNAL);
+
+		// a directory that does not lie under the first one
+		auto moved = TestUtils::createManagedTempDirectory("odbtest_moved");
+		ASSERT_NE(moved, nullptr);
+		ASSERT_EQ(moved->path().string().find(m_scratchDir.string()), std::string::npos)
+			<< moved->path() << " lies under " << m_scratchDir;
+		ASSERT_NO_FATAL_FAILURE(writeDesignWithout("]x", "misc/info", moved->path()));
+		m_sharedDesignCache->setDirectory(moved->path().string());
+
+		const auto status = callGetDesign("]x", &response);
+
+		EXPECT_EQ(withForwardSlashes(status.error_message()),
+			"Internal server error: misc/info file does not exist: [/]x/sample_design/misc/info]");
+		EXPECT_EQ(status.error_message().find(moved->path().filename().string()), std::string::npos)
+			<< "the status carries the current directory's name: " << status.error_message();
 	}
 
 	// The same design through the handler that used to forward e.what()

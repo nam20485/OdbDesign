@@ -7,8 +7,6 @@
 #include "DesignStreamWalker.h"
 #include "StreamSpoolCache.h"
 #include <memory>
-#include <string>
-#include <vector>
 #include <design.pb.h>
 #include <featuresfile.pb.h>
 #include <service.pb.h>
@@ -64,10 +62,6 @@ namespace OdbDesignServer {
 
         private:
             std::shared_ptr<Odb::Lib::App::DesignCache> m_designCache;
-            // Every spelling of the cache's directory. A path in an error status
-            // is cut back to what follows it before str_redact_paths sees the
-            // text (see Utils/str_utils.h).
-            std::vector<std::string> m_designPathRoots;
             std::shared_ptr<Config::GrpcServiceConfig> m_config;
             std::unique_ptr<StreamSpoolCache> m_streamSpool;
             DesignStreamOptions m_streamOptions;

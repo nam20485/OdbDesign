@@ -286,10 +286,10 @@ namespace Odb::Test
 
     TEST(StringUtilsTests, StripPathRoots_LongerNameThatStartsWithTheRoot_LeftAlone)
     {
-        // a root matches only where a path component ends
-        EXPECT_EQ(str_strip_path_roots("[/srv/designs2/x] [/srv/designsx/y] in /srv/designs:",
+        // a root matches only where a path ends: these continue with a name
+        EXPECT_EQ(str_strip_path_roots("[/srv/designs2/x] [/srv/designsx/y] (/srv/designs_a)",
             {"/srv/designs"}),
-            "[/srv/designs2/x] [/srv/designsx/y] in /srv/designs:");
+            "[/srv/designs2/x] [/srv/designsx/y] (/srv/designs_a)");
     }
 
     TEST(StringUtilsTests, StripPathRoots_TheRootItself_CutHoweverItIsWritten)
@@ -298,9 +298,12 @@ namespace Odb::Test
         // closed by a bracket or a quote ...
         EXPECT_EQ(str_strip_path_roots("cache directory [/srv/designs] and \"/srv/designs\"", roots),
             "cache directory [] and \"\"");
-        // ... and bare: it is the server's directory outside brackets too
+        // ... and bare: it is the server's directory outside brackets too,
+        // wherever a path ends after it
         EXPECT_EQ(str_strip_path_roots("cache directory: /srv/designs", roots),
             "cache directory: ");
+        EXPECT_EQ(str_strip_path_roots("cache directory: /srv/designs: not found", roots),
+            "cache directory: : not found");
         // but the same letters with more of a name after them are another path
         EXPECT_EQ(str_strip_path_roots("cache directory: /srv/designs2", roots),
             "cache directory: /srv/designs2");
@@ -314,12 +317,12 @@ namespace Odb::Test
             "eda/data file does not exist: [/x/misc/info]");
     }
 
-    TEST(StringUtilsTests, StripPathRoots_RootWrittenWithItsTrailingSeparator_CutBeforeAnyName)
+    TEST(StringUtilsTests, StripPathRoots_RootWrittenWithItsTrailingSeparator_CutWithIt)
     {
-        // ends at a component boundary by itself, so the name that follows
-        // need not be separated
-        EXPECT_EQ(str_strip_path_roots("cannot open data/x/info", {"data/"}),
-            "cannot open x/info");
+        // a directory typed with its trailing separator: the separator is
+        // part of the root and goes with it
+        EXPECT_EQ(str_strip_path_roots("cannot open [/srv/designs/sample/misc/info]", {"/srv/designs/"}),
+            "cannot open [sample/misc/info]");
     }
 
     TEST(StringUtilsTests, StripPathRoots_SeveralRoots_EachCut)
@@ -342,6 +345,65 @@ namespace Odb::Test
         const auto status = str_redact_paths(str_strip_path_roots(what, shortestFirst));
         EXPECT_EQ(status, "misc/info file does not exist: [/]x/sample_design/misc/info]");
         EXPECT_EQ(status.find("user"), std::string::npos);
+    }
+
+    TEST(StringUtilsTests, StripPathRoots_LettersBeforeTheRoot_ArePartOfAnotherName)
+    {
+        // the designs directory typed absolute, and typed relative ("designs")
+        const std::vector<std::string> roots{"/srv/designs", "designs"};
+        // a longer path that merely contains the root's letters
+        EXPECT_EQ(str_strip_path_roots("[/x/srv/designs/y]", roots), "[/x/srv/designs/y]");
+        // a word that merely ends with the root: a design's name or a token
+        // from a design's file reaches the status text verbatim
+        EXPECT_EQ(str_strip_path_roots("[xdesigns/y]", roots), "[xdesigns/y]");
+        EXPECT_EQ(str_strip_path_roots("record [12 designs/4]", roots), "record [12 designs/4]");
+        // the same letters as the start of another directory's name
+        EXPECT_EQ(str_strip_path_roots("[/srv/designs-a/y] [/srv/designs.v2/y] [x_designs/y]", roots),
+            "[/srv/designs-a/y] [/srv/designs.v2/y] [x_designs/y]");
+        // a root right after a separator is a directory inside another path
+        EXPECT_EQ(str_strip_path_roots("[x/./designs/y] [//srv/designs/z]", {"./designs", "/srv/designs"}),
+            "[x/./designs/y] [//srv/designs/z]");
+    }
+
+    TEST(StringUtilsTests, StripPathRoots_OneNameRoot_CutOnlyWhereAPathGoesOn)
+    {
+        // The default designs directory is the relative "designs".
+        const std::vector<std::string> roots{"designs"};
+        // a path under it: in brackets, in quotes
+        EXPECT_EQ(str_strip_path_roots("misc/info file does not exist: [designs/]x/sample_design/misc/info]", roots),
+            "misc/info file does not exist: [/]x/sample_design/misc/info]");
+        EXPECT_EQ(str_strip_path_roots("cannot open \"designs/x/info\": denied", roots),
+            "cannot open \"/x/info\": denied");
+        // not in free text: there the word is not told apart from a client's
+        // own, and a relative one-word path shows nothing else of the server
+        EXPECT_EQ(str_strip_path_roots("cannot open designs/x/info", roots), "cannot open designs/x/info");
+        // the same when the one name is typed with its trailing separator: it
+        // goes with the root
+        EXPECT_EQ(str_strip_path_roots("cannot open [data/x/info]", {"data/"}), "cannot open [x/info]");
+        EXPECT_EQ(str_strip_path_roots("cannot open \"data/x/info\": denied", {"data/"}),
+            "cannot open \"x/info\": denied");
+        EXPECT_EQ(str_strip_path_roots("cannot open data/x/info", {"data/"}), "cannot open data/x/info");
+        EXPECT_EQ(str_strip_path_roots("record [12 data/4]", {"data/"}), "record [12 data/4]");
+        // The same word with a closer or nothing after it is left alone: a
+        // design is named in a status verbatim, and it may be called "designs".
+        const std::string named = "Failed to load design \"designs\": could not extract or parse archive";
+        EXPECT_EQ(str_strip_path_roots(named, roots), named);
+        // Nor may a one-word root eat the thrower's own wording or the last
+        // component of a diagnosis
+        const std::string fixed = "Failed to load design \"zzt\": could not extract or parse archive";
+        EXPECT_EQ(str_strip_path_roots(fixed, {"archive"}), fixed);
+        EXPECT_EQ(str_strip_path_roots("misc/info file does not exist: [info]", {"info"}),
+            "misc/info file does not exist: [info]");
+        // an absolute root is the server's whatever follows it
+        EXPECT_EQ(str_strip_path_roots("cache directory [/srv/designs]", {"/srv/designs"}),
+            "cache directory []");
+    }
+
+    TEST(StringUtilsTests, StripPathRoots_RootAfterPunctuation_CutToo)
+    {
+        // what precedes a path in a message is whatever the thrower wrote
+        EXPECT_EQ(str_strip_path_roots("path=/srv/designs/x (in /srv/designs)", {"/srv/designs"}),
+            "path=/x (in )");
     }
 
     TEST(StringUtilsTests, StripPathRoots_NoRootsOrEmptyRootOrEmptyText_TextLeftAsItIs)
@@ -403,18 +465,44 @@ namespace Odb::Test
             std::filesystem::weakly_canonical(given).lexically_normal().string()), spellings.end());
     }
 
-    TEST(StringUtilsTests, PathRootSpellings_RelativeDirectory_GivenAndAbsoluteSpellings)
+    TEST(StringUtilsTests, PathRootSpellings_RelativeDirectory_TypedNormalizedAndAbsoluteSpellings)
     {
         namespace fs = std::filesystem;
-        // nothing of it needs to exist. The spellings are written the way
-        // this process writes paths (the platform's own separator).
-        const auto given = fs::path("zzt_no_such_dir/designs").lexically_normal().string();
-        const auto absolute = fs::absolute(fs::path(given)).lexically_normal().string();
+        // nothing of it needs to exist
+        const auto normalized = fs::path("zzt_no_such_dir/designs").lexically_normal().string();
+        const auto absolute = fs::absolute(fs::path(normalized)).lexically_normal().string();
 
         const auto spellings = path_root_spellings("zzt_no_such_dir/designs");
 
-        EXPECT_NE(std::find(spellings.begin(), spellings.end(), given), spellings.end());
+        // as typed; normalized (the platform's own separator); absolute
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(), "zzt_no_such_dir/designs"),
+            spellings.end());
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(), normalized), spellings.end());
         EXPECT_NE(std::find(spellings.begin(), spellings.end(), absolute), spellings.end());
+    }
+
+    TEST(StringUtilsTests, PathRootSpellings_TextThatIsNotNormal_IsASpellingToo)
+    {
+        namespace fs = std::filesystem;
+        // a path is built from the text as typed whenever nothing normalizes
+        // it in between
+        const auto typed = "/srv/./designs";
+        const auto spellings = path_root_spellings(typed);
+
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(), typed), spellings.end());
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(),
+            fs::path(typed).lexically_normal().string()), spellings.end());
+    }
+
+    TEST(StringUtilsTests, PathRootSpellings_DirectoryTypedWithATrailingSeparator_StillCuts)
+    {
+        // lexically_normal keeps a trailing separator; the cut cannot depend
+        // on its absence
+        const auto spellings = path_root_spellings("/srv/designs/");
+        ASSERT_FALSE(spellings.empty());
+        // the typed spelling is the longest, so the separator goes with it
+        EXPECT_EQ(str_strip_path_roots("cannot open [/srv/designs/]x/misc/info]", spellings),
+            "cannot open []x/misc/info]");
     }
 
     TEST(StringUtilsTests, PathRootSpellings_ThroughASymbolicLink_LinkAndTargetSpellings)
