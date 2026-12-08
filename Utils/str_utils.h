@@ -75,11 +75,11 @@ namespace Utils
 	// right after a separator is a directory inside another path, not its
 	// beginning. A root that is one name ("designs") is cut only inside
 	// brackets or quotes and only where a path goes on after it: elsewhere
-	// that word may be a client's own — a design is named in a status
-	// verbatim, and may itself be called "designs". Unlike str_redact_paths
-	// this needs no brackets to find the server's part of a path, so text
-	// chosen by a client cannot hide it. Where one root lies inside another,
-	// the longer is cut first.
+	// that word may be a client's own or the thrower's — a design is named
+	// in a status verbatim, and may itself be called "designs". Unlike
+	// str_redact_paths this needs no brackets to find the server's part of a
+	// path, so text chosen by a client cannot hide it. Where one root lies
+	// inside another, the longer is cut first.
 	UTILS_EXPORT std::string str_strip_path_roots(const std::string& message, const std::vector<std::string>& roots);
 
 	//UTILS_EXPORT std::string str_replace(const std::string& s, const std::string& from, const std::string& to);	

@@ -282,6 +282,8 @@ namespace Odb::Test
         EXPECT_EQ(str_strip_path_roots("a [/srv/designs/x] b \"/srv/designs/y/z\" c /srv/designs",
             {"/srv/designs"}),
             "a [/x] b \"/y/z\" c ");
+        // and bare at the start of it
+        EXPECT_EQ(str_strip_path_roots("/srv/designs/x: cannot open", {"/srv/designs"}), "/x: cannot open");
     }
 
     TEST(StringUtilsTests, StripPathRoots_LongerNameThatStartsWithTheRoot_LeftAlone)
@@ -290,6 +292,9 @@ namespace Odb::Test
         EXPECT_EQ(str_strip_path_roots("[/srv/designs2/x] [/srv/designsx/y] (/srv/designs_a)",
             {"/srv/designs"}),
             "[/srv/designs2/x] [/srv/designsx/y] (/srv/designs_a)");
+        // ... and so does one that goes on with a character outside ASCII.
+        // Written as its UTF-8 bytes, so that every compiler encodes it alike.
+        EXPECT_EQ(str_strip_path_roots("[/srv/designs\xC3\xA9/x]", {"/srv/designs"}), "[/srv/designs\xC3\xA9/x]");
     }
 
     TEST(StringUtilsTests, StripPathRoots_TheRootItself_CutHoweverItIsWritten)
@@ -332,19 +337,28 @@ namespace Odb::Test
             "a [/x] b \"/y\"");
     }
 
-    TEST(StringUtilsTests, StripPathRoots_ARootInsideAnother_TheLongerIsCutFirst)
+    TEST(StringUtilsTests, StripPathRoots_RootsInAnyOrder_SameResult)
     {
-        // a designs directory given relative, and the same directory absolute:
-        // cutting "data" out of the absolute path first would leave
-        // "/home/user/..." behind, outside the reach of the longer root
-        const std::vector<std::string> shortestFirst{"data", "/home/user/data"};
-        const std::string what = "misc/info file does not exist: [/home/user/data/]x/sample_design/misc/info]";
+        // one root written as the prefix of another: the longer is cut first,
+        // whichever order the roots come in
+        const std::string what = "cannot open [data/x] and [data/y]";
+        EXPECT_EQ(str_strip_path_roots(what, {"data", "data/"}), "cannot open [x] and [y]");
+        EXPECT_EQ(str_strip_path_roots(what, {"data/", "data"}), "cannot open [x] and [y]");
 
-        EXPECT_EQ(str_strip_path_roots(what, shortestFirst),
-            "misc/info file does not exist: [/]x/sample_design/misc/info]");
-        const auto status = str_redact_paths(str_strip_path_roots(what, shortestFirst));
-        EXPECT_EQ(status, "misc/info file does not exist: [/]x/sample_design/misc/info]");
-        EXPECT_EQ(status.find("user"), std::string::npos);
+        // a designs directory given relative, and the same directory absolute:
+        // the word alone must not be cut out of the absolute path
+        const std::vector<std::string> longestFirst{"/home/user/data", "data"};
+        const std::vector<std::string> shortestFirst{"data", "/home/user/data"};
+        const std::string absolute = "misc/info file does not exist: [/home/user/data/]x/sample_design/misc/info]";
+        const std::string relative = "misc/info file does not exist: [data/]x/sample_design/misc/info]";
+        const std::string cut = "misc/info file does not exist: [/]x/sample_design/misc/info]";
+        for (const auto* const roots : {&longestFirst, &shortestFirst})
+        {
+            EXPECT_EQ(str_strip_path_roots(absolute, *roots), cut);
+            EXPECT_EQ(str_strip_path_roots(relative, *roots), cut);
+        }
+        EXPECT_EQ(str_redact_paths(cut), cut);
+        EXPECT_EQ(cut.find("user"), std::string::npos);
     }
 
     TEST(StringUtilsTests, StripPathRoots_LettersBeforeTheRoot_ArePartOfAnotherName)
@@ -377,6 +391,13 @@ namespace Odb::Test
         // not in free text: there the word is not told apart from a client's
         // own, and a relative one-word path shows nothing else of the server
         EXPECT_EQ(str_strip_path_roots("cannot open designs/x/info", roots), "cannot open designs/x/info");
+        // not at the start of the text either. No message begins with a path,
+        // and the first word of a diagnosis can be the directory's own name:
+        // the path in brackets is cut, the word in front of it is not
+        EXPECT_EQ(str_strip_path_roots("designs/]x/sample_design/misc/info", roots),
+            "designs/]x/sample_design/misc/info");
+        EXPECT_EQ(str_strip_path_roots("misc/info file does not exist: [misc/]x/sample_design/misc/info]", {"misc"}),
+            "misc/info file does not exist: [/]x/sample_design/misc/info]");
         // the same when the one name is typed with its trailing separator: it
         // goes with the root
         EXPECT_EQ(str_strip_path_roots("cannot open [data/x/info]", {"data/"}), "cannot open [x/info]");

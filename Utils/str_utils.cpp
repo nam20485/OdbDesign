@@ -175,7 +175,9 @@ namespace Utils
             // cut only where a path is written: inside brackets or quotes, and
             // with a path going on after it. Elsewhere that word may be a
             // client's own — a design is named in a status verbatim, and it
-            // may itself be called "designs".
+            // may itself be called "designs" — or the thrower's: no message
+            // begins with a path, and the first word of a diagnosis can be
+            // anything, the directory's own name included.
             auto names = root;
             while (names.size() > 1 && is_path_separator(names.back()))
             {
@@ -187,7 +189,7 @@ namespace Utils
             {
                 const auto after = pos + root.size();
                 const bool beginsHere = isOneName
-                    ? (pos == 0 || stripped[pos - 1] == '[' || stripped[pos - 1] == '"')
+                    ? (pos > 0 && (stripped[pos - 1] == '[' || stripped[pos - 1] == '"'))
                     : beginsAPath(stripped, pos);
                 // A path goes on after the root where a separator follows it,
                 // or where the root ends in one (it was typed with it)
