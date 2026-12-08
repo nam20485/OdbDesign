@@ -60,26 +60,34 @@ namespace Utils
 
 	// Every spelling in which `directory` can appear at the start of a path
 	// this process builds from it: as typed, normalized, made absolute, and
-	// with symbolic links resolved. Duplicates are left out, and so is any
-	// form that names no directory of its own (empty, ".", a file-system
-	// root). A trailing separator is left as it is.
+	// with symbolic links resolved. The typed text is listed with a trailing
+	// separator and, when it has one, once more without it: a path is joined
+	// onto the directory with the platform's own separator. Duplicates are
+	// left out, and so is a form that names no directory of its own (empty,
+	// ".", a file-system root).
 	UTILS_EXPORT std::vector<std::string> path_root_spellings(const std::string& directory);
 
 	// Returns `message` with every occurrence of a path that lies in one of
 	// `roots` cut back to what follows the root: "cannot open
 	// [/srv/designs/x/misc/info]" becomes "cannot open [/x/misc/info]" for the
-	// root "/srv/designs". A root matches only where a path begins and ends:
-	// the characters before and after it must be ones that cannot be part of
-	// a path name (a bracket, a quote, whitespace, punctuation, the end of the
-	// text) — "/srv/designs2/x" and "xdesigns" are not touched, and a root
-	// right after a separator is a directory inside another path, not its
-	// beginning. A root that is one name ("designs") is cut only inside
-	// brackets or quotes and only where a path goes on after it: elsewhere
-	// that word may be a client's own or the thrower's — a design is named
-	// in a status verbatim, and may itself be called "designs". Unlike
-	// str_redact_paths this needs no brackets to find the server's part of a
-	// path, so text chosen by a client cannot hide it. Where one root lies
-	// inside another, the longer is cut first.
+	// root "/srv/designs". A root matches only where a path begins and ends.
+	// A path begins at the start of the text or after a character that
+	// cannot be part of a path name and is not a separator (a bracket, a
+	// quote, whitespace, punctuation); it ends at a separator, at such a
+	// character, or at the end of the text. So "/srv/designs2/x" and
+	// "xdesigns" are not touched, and a root right after a separator is a
+	// directory inside another path, not its beginning.
+	// A root that is one name ("designs") is cut only inside brackets or
+	// quotes and only where a path goes on after it: elsewhere that word
+	// may be a client's own or the thrower's — a design is named in a
+	// status verbatim, and may itself be called "designs". The rule reads
+	// characters, not where they come from, so it cannot tell the word from
+	// the start of a path where a client's text puts one: a design named
+	// `]""designs` is reported without the word ("[/]""/misc/info]").
+	// Unlike str_redact_paths this needs no brackets to find the server's
+	// part of a path, so text chosen by a client cannot hide it. The roots
+	// are cut out one after the other, the longest first, each from the
+	// text as the earlier ones have left it.
 	UTILS_EXPORT std::string str_strip_path_roots(const std::string& message, const std::vector<std::string>& roots);
 
 	//UTILS_EXPORT std::string str_replace(const std::string& s, const std::string& from, const std::string& to);	

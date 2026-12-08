@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include "str_utils.h"
@@ -471,6 +472,19 @@ namespace Odb::Test
             "misc/info file does not exist: [info]");
     }
 
+    // A limit, pinned. The one-name rule reads characters, not where they
+    // come from. A design named `]""designs` puts a quote and the
+    // directory's own word right after its `]`, which is what a quoted
+    // relative path looks like there: the word is cut, and the design is
+    // reported without it. Nothing of the server's is left.
+    TEST(StringUtilsTests, StripPathRoots_ThenRedactPaths_NameEndingInAQuoteAndTheDirectorysWord_TheWordIsCutToo)
+    {
+        const std::vector<std::string> roots{"/home/user/designs", "designs"};
+        const std::string what = "features file does not exist: [/home/user/designs/]\"\"designs/misc/info]";
+        EXPECT_EQ(str_redact_paths(str_strip_path_roots(what, roots)),
+            "features file does not exist: [/]\"\"/misc/info]");
+    }
+
     TEST(StringUtilsTests, PathRootSpellings_AbsoluteDirectory_GivenAndResolvedSpellings)
     {
         auto temp = TestUtils::createManagedTempDirectory("odbtest_roots");
@@ -521,9 +535,58 @@ namespace Odb::Test
         // on its absence
         const auto spellings = path_root_spellings("/srv/designs/");
         ASSERT_FALSE(spellings.empty());
-        // the typed spelling is the longest, so the separator goes with it
+        // a spelling that carries the separator is tried before one without
+        // it, so the separator goes with it
         EXPECT_EQ(str_strip_path_roots("cannot open [/srv/designs/]x/misc/info]", spellings),
             "cannot open []x/misc/info]");
+        // ... and the typed text is listed once more without its separator
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(), "/srv/designs"), spellings.end());
+
+        // a typed text that is not in normal form is cut with its separator
+        // too, so that none of it is left over
+        EXPECT_EQ(str_strip_path_roots("cannot open [/srv/./designs/]x/misc/info]", path_root_spellings("/srv/./designs/")),
+            "cannot open []x/misc/info]");
+    }
+
+    // A path is joined onto the directory with the platform's own separator
+    // (std::filesystem::path::operator/), and parent_path() drops a typed
+    // trailing separator first: "C:/designs/" typed comes back as
+    // "C:/designs\name" on Windows. Neither the typed text nor its normal form
+    // occurs in that, only the typed text without its separator. Both
+    // separators are judged alike here, so the expectation is the same on
+    // every platform.
+    TEST(StringUtilsTests, PathRootSpellings_DirectoryTypedWithForwardSlashes_PathJoinedWithBackslashesStillCuts)
+    {
+        const auto spellings = path_root_spellings("C:/designs/");
+        EXPECT_EQ(str_redact_paths(str_strip_path_roots("cannot open [C:/designs\\]x/misc/info]", spellings)),
+            "cannot open [/]x/misc/info]");
+
+        // every separator at the end goes, not only the first
+        const auto doubled = path_root_spellings("C:/designs//");
+        EXPECT_NE(std::find(doubled.begin(), doubled.end(), "C:/designs"), doubled.end());
+    }
+
+    // The form a server is started in from a container's working directory
+    // ("--designs-dir ./designs"): as typed, and as std::filesystem
+    // normalizes it, without the dot.
+    TEST(StringUtilsTests, PathRootSpellings_RelativeDirectoryTypedWithADot_ListedWithoutIt)
+    {
+        const auto spellings = path_root_spellings("./designs");
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(), "./designs"), spellings.end());
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(), "designs"), spellings.end());
+    }
+
+    TEST(StringUtilsTests, PathRootSpellings_TextOfSeparatorsOnly_NoEmptySpelling)
+    {
+        // "/" is a file-system root and names no directory of its own, so it
+        // is not listed. "\\" is one too on Windows and an ordinary name on
+        // the other platforms, which list it; without its trailing separator
+        // it is empty, and that is no spelling.
+        for (const auto* const typed : { "/", "//", "\\\\" })
+        {
+            const auto spellings = path_root_spellings(typed);
+            EXPECT_EQ(std::find(spellings.begin(), spellings.end(), ""), spellings.end()) << typed;
+        }
     }
 
     TEST(StringUtilsTests, PathRootSpellings_ThroughASymbolicLink_LinkAndTargetSpellings)
@@ -535,7 +598,10 @@ namespace Odb::Test
         std::error_code ec;
         std::filesystem::create_directory(target, ec);
         ASSERT_FALSE(ec) << ec.message();
-        std::filesystem::create_symlink(target, link, ec);
+        // a link to a directory. One made for a file was accepted by the
+        // Windows runner, which then refused to resolve it, so nothing was
+        // asserted there
+        std::filesystem::create_directory_symlink(target, link, ec);
         if (ec)
         {
             GTEST_SKIP() << "a symbolic link cannot be created here: " << ec.message();
@@ -543,8 +609,8 @@ namespace Odb::Test
         const auto resolved = std::filesystem::weakly_canonical(link, ec);
         if (ec)
         {
-            // a Windows runner has accepted the link and then refused to
-            // resolve it ("Access is denied")
+            // a runner may accept the link and then refuse to resolve it
+            // ("Access is denied")
             GTEST_SKIP() << "a symbolic link cannot be resolved here: " << ec.message();
         }
         const auto linkSpelling = link.lexically_normal().string();
@@ -555,6 +621,59 @@ namespace Odb::Test
 
         // a path written through the link and one written through the target
         EXPECT_NE(std::find(spellings.begin(), spellings.end(), linkSpelling), spellings.end());
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(), targetSpelling), spellings.end());
+    }
+
+    namespace
+    {
+        // Puts the process back into its working directory, whatever leaves
+        // the scope
+        struct RestoreCurrentPath
+        {
+            std::filesystem::path saved = std::filesystem::current_path();
+
+            ~RestoreCurrentPath()
+            {
+                std::error_code ec;
+                std::filesystem::current_path(saved, ec);
+            }
+        };
+    }
+
+    // A relative directory: made absolute is a spelling of its own, beside
+    // the one with links resolved, also where the two differ.
+    TEST(StringUtilsTests, PathRootSpellings_RelativeDirectoryThroughASymbolicLink_AbsoluteAndResolvedSpellings)
+    {
+        namespace fs = std::filesystem;
+        auto temp = TestUtils::createManagedTempDirectory("odbtest_roots");
+        ASSERT_NE(temp, nullptr);
+        const auto target = temp->path() / "target";
+        std::error_code ec;
+        fs::create_directory(target, ec);
+        ASSERT_FALSE(ec) << ec.message();
+        fs::create_directory_symlink(target, temp->path() / "link", ec);
+        if (ec)
+        {
+            GTEST_SKIP() << "a symbolic link cannot be created here: " << ec.message();
+        }
+        // the directory is relative, so the process stands next to the link
+        RestoreCurrentPath restore;
+        fs::current_path(temp->path(), ec);
+        ASSERT_FALSE(ec) << ec.message();
+        const auto resolved = fs::weakly_canonical("link", ec);
+        if (ec)
+        {
+            // a runner may accept the link and then refuse to resolve it
+            // ("Access is denied")
+            GTEST_SKIP() << "a symbolic link cannot be resolved here: " << ec.message();
+        }
+        const auto absoluteSpelling = fs::absolute("link").lexically_normal().string();
+        const auto targetSpelling = resolved.lexically_normal().string();
+        ASSERT_NE(absoluteSpelling, targetSpelling) << "the temporary directory's own path has a symbolic link";
+
+        const auto spellings = path_root_spellings("link");
+
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(), absoluteSpelling), spellings.end());
         EXPECT_NE(std::find(spellings.begin(), spellings.end(), targetSpelling), spellings.end());
     }
 

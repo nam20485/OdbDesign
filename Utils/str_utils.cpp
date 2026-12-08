@@ -81,17 +81,28 @@ namespace Utils
         namespace fs = std::filesystem;
         std::vector<std::string> spellings;
         // Nothing is built from an empty path. Left to the standard library,
-        // "absolute" of one is the working directory (libc++).
+        // "absolute" of one can be the working directory (libc++).
         if (directory.empty())
         {
             return spellings;
         }
         const auto add = [&spellings](const std::string& text)
         {
-            if (std::find(spellings.begin(), spellings.end(), text) == spellings.end())
+            if (!text.empty() && std::find(spellings.begin(), spellings.end(), text) == spellings.end())
             {
                 spellings.push_back(text);
             }
+        };
+        // `text` without the separators at its end ("C:/designs/" is
+        // "C:/designs"; "/" is empty)
+        const auto withoutTrailingSeparators = [](const std::string& text)
+        {
+            auto end = text.size();
+            while (end > 0 && is_path_separator(text[end - 1]))
+            {
+                --end;
+            }
+            return text.substr(0, end);
         };
         // Nothing to remove for a form that is not a directory of its own:
         // removing "." or "/" would edit text that is not the server's
@@ -105,8 +116,15 @@ namespace Utils
         if (isADirectoryOfItsOwn(normalized))
         {
             // The text as typed is what a path is built from whenever nothing
-            // normalizes it in between (the archive extractor's fallback)
+            // normalizes it in between: the listing of the designs directory,
+            // and the archive extractor's fallback
             add(directory);
+            // ... and once more without a separator at its end: a path is
+            // joined onto the directory with the platform's own separator,
+            // and parent_path() drops the typed one first, so "C:/designs/"
+            // typed comes back as "C:/designs\name" on Windows, which the
+            // typed text itself does not match
+            add(withoutTrailingSeparators(directory));
             // Normalized: the platform's own separators, no "." and no doubled
             // separator. A trailing separator stays ("/srv/designs/" is
             // already normal); a root written with one ends at a component
@@ -130,9 +148,11 @@ namespace Utils
 
     std::string str_strip_path_roots(const std::string& message, const std::vector<std::string>& roots)
     {
-        // The longest root first: one root can lie inside another ("data" and
-        // "/home/user/data"), and cutting the shorter one out of a path that
-        // lies in the other would leave the other unable to match
+        // The longest root first: spellings of one directory can begin with
+        // one another ("designs/" as typed and "designs" without its
+        // separator), and cutting the shorter one out first would take the
+        // beginning of the match away from the longer one, leaving the longer
+        // one's separator in the text
         auto ordered = roots;
         std::stable_sort(ordered.begin(), ordered.end(),
             [](const std::string& a, const std::string& b) { return a.size() > b.size(); });
