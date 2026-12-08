@@ -39,7 +39,9 @@ namespace OdbDesignServer::Services
             // file-model parsers and the cache embed the extracted archive's path in
             // brackets ("misc/info file does not exist: [<archive>/misc/info]"). Same
             // policy as the parse-error branch below: the client gets the last path
-            // component, the full path stays in the server log.
+            // component. The exception as it was thrown is for the server log,
+            // and is written there where the status is built
+            // (FormatExceptionForStatus).
             //
             // The designs directory goes first, by knowing it rather than by
             // reading brackets: a design's name is chosen by whoever uploaded it,
@@ -88,15 +90,46 @@ namespace OdbDesignServer::Services
         return fallback;
     }
 
+    // What a request failed with, for the server log: one record, in the form
+    // every exception is logged in. A parse error says no more than "Parse
+    // error" through what(); its record carries the data file, the line and
+    // the token instead, as the parsers log it. Never throws: a record that
+    // cannot be written is said not to be, and the caller is in a handler's
+    // catch block.
+    inline void LogRequestFailure(const std::exception& e)
+    {
+        try
+        {
+            if (const auto* pParseError = dynamic_cast<const Odb::Lib::FileModel::parse_error*>(&e))
+            {
+                logexception_msg(e, pParseError->toString());
+                return;
+            }
+            logexception(e);
+        }
+        catch (...)
+        {
+            // Can happen where preparing the text fails (see below): a parse
+            // error's record writes its data file as text.
+            logerror("what the request failed with could not be written to the server log");
+        }
+    }
+
     // For a handler's catch block, and never throwing: gRPC's synchronous
     // server terminates the process on an exception that leaves a handler, so
     // a failure while a status is prepared must not become one. There can be
     // one: the directory's spellings are computed here, and on Windows a path
     // with a character outside the system's code page cannot be written as
     // text.
+    // The exception is logged first, whatever becomes of the text. The status
+    // says less than the exception — the server's directory is cut out of it,
+    // and a parse error's what() is bare — and not every thrower logs what it
+    // throws: the file-model parsers do, FileArchive's checks of a design's
+    // directories do not.
     inline std::string FormatExceptionForStatus(const std::exception& e,
         const std::shared_ptr<Odb::Lib::App::DesignCache>& designCache)
     {
+        LogRequestFailure(e);
         return DetailOrFallback([&e, &designCache] { return FormatExceptionDetail(e, designCache); },
             "details could not be prepared; see the server log");
     }

@@ -2,12 +2,12 @@
 //
 // What a gRPC client is told when a design cannot be loaded. The status text
 // is built by the service from the exception that escaped the loader
-// (FormatExceptionForStatus in OdbDesignServiceImpl.cpp). The policy written
-// there: the extracted-archive path is server layout and must not reach
-// clients of a server that may run without authentication. These tests drive
-// REAL designs through the production load path (DesignCache::FindArchivePath
-// -> extraction -> the real parsers) and assert on the status an actual
-// caller receives.
+// (FormatExceptionForStatus, OdbDesignServer/Services/ExceptionStatus.h). The
+// policy written there: the extracted-archive path is server layout and must
+// not reach clients of a server that may run without authentication. These
+// tests drive REAL designs through the production load path
+// (DesignCache::FindArchivePath -> extraction -> the real parsers) and assert
+// on the status an actual caller receives.
 //
 // The server's directory is known to the test (the fixture's scratch
 // directory, which the cache extracts under), so "no server path" is an
