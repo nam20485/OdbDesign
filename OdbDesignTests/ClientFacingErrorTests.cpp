@@ -114,6 +114,10 @@ namespace Odb::Test
 				<< "status: " << status.error_message();
 			EXPECT_EQ(status.error_message().find(m_scratchDir.string()), std::string::npos)
 				<< "the status carries the server's cache directory: " << status.error_message();
+			// Its own name alone counts as well: that is what is left of it
+			// when a design's name cuts a bracketed path short.
+			EXPECT_EQ(status.error_message().find(m_scratchDir.filename().string()), std::string::npos)
+				<< "the status carries the cache directory's name: " << status.error_message();
 		}
 
 		std::shared_ptr<DesignCache> m_sharedDesignCache;
@@ -133,6 +137,49 @@ namespace Odb::Test
 		constexpr auto kExpected = "Internal server error: misc/info file does not exist: [info]";
 		ASSERT_NO_FATAL_FAILURE(expectStatusNamesTheFileWithoutItsServerPath(status, kExpected));
 		EXPECT_EQ(status.error_message(), kExpected);
+	}
+
+	// A design's name is chosen by whoever uploaded it (uploads accept '[' and
+	// ']'), and the name is a directory of its extracted path. A ']' in the
+	// name would end the bracketed path early for the redaction alone, which
+	// leaves the cache directory's own name in the status and the rest of the
+	// path as free text. The service cuts its directory out of the text first,
+	// by knowing it. What is left of the path is the client's own: the name
+	// and the archive's contents.
+	TEST_F(ClientFacingErrorTests, GetDesign_DesignNameContainsABracket_StatusCarriesNoServerDirectory)
+	{
+		for (const auto* const name : {"]x", "a]b", "]b[c"})
+		{
+			SCOPED_TRACE("design name: \"" + std::string(name) + "\"");
+			ASSERT_NO_FATAL_FAILURE(writeDesignWithout(name, "misc/info"));
+
+			Odb::Lib::Protobuf::ProductModel::Design response;
+			const auto status = callGetDesign(name, &response);
+
+			// After the designs directory is cut out, the bracket rule still
+			// reads what is left of the path. It ends a token at the ']' of the
+			// name, so the name's second half and the archive's contents
+			// follow outside it — the client's own text, every character.
+			const std::string sep = fs::path("/").string();
+			std::string remainder;
+			if (std::string(name) == "]x")
+			{
+				remainder = "[/]x" + sep + "sample_design" + sep + "misc" + sep + "info]";
+			}
+			else if (std::string(name) == "a]b")
+			{
+				remainder = "[a]b" + sep + "sample_design" + sep + "misc" + sep + "info]";
+			}
+			else
+			{
+				ASSERT_EQ(std::string(name), "]b[c") << "no expectation written for this name";
+				remainder = "[/]b[info]";
+			}
+			ASSERT_NO_FATAL_FAILURE(expectStatusNamesTheFileWithoutItsServerPath(status,
+				"misc/info file does not exist: ["));
+			// exactly this text and nothing else
+			EXPECT_EQ(status.error_message(), "Internal server error: misc/info file does not exist: " + remainder);
+		}
 	}
 
 	// The same design through the handler that used to forward e.what()

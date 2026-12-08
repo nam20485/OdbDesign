@@ -61,7 +61,10 @@ namespace OdbDesignServer
             // clients of a server that may run with insecure credentials and
             // no authentication (same policy as DesignCache::LoadFileArchive
             // and the GetStandardFonts catch below).
-            std::string FormatExceptionForStatus(const std::exception& e)
+            // `designPathRoots`: every spelling of the designs directory (see
+            // path_root_spellings). It is cut out of the text first.
+            std::string FormatExceptionForStatus(const std::exception& e,
+                const std::vector<std::string>& designPathRoots)
             {
                 const auto* pParseError = dynamic_cast<const Odb::Lib::FileModel::parse_error*>(&e);
                 if (pParseError == nullptr)
@@ -71,7 +74,13 @@ namespace OdbDesignServer
                     // brackets ("misc/info file does not exist: [<archive>/misc/info]"). Same
                     // policy as the parse-error branch below: the client gets the last path
                     // component, the full path stays in the server log.
-                    return Utils::str_redact_paths(e.what());
+                    //
+                    // The designs directory goes first, by knowing it rather than by
+                    // reading brackets: a design's name is chosen by whoever uploaded it,
+                    // may contain ']' (uploads accept it), and is a directory of that
+                    // path. A ']' there would end the bracketed token early.
+                    return Utils::str_redact_paths(
+                        Utils::str_strip_path_roots(e.what(), designPathRoots));
                 }
 
                 const auto& info = pParseError->getParseInfo();
@@ -212,6 +221,9 @@ namespace OdbDesignServer
         OdbDesignServiceImpl::OdbDesignServiceImpl(std::shared_ptr<Odb::Lib::App::DesignCache> cache,
             std::shared_ptr<Config::GrpcServiceConfig> config)
             : m_designCache(std::move(cache)),
+              m_designPathRoots(m_designCache
+                  ? Utils::path_root_spellings(m_designCache->getDirectory())
+                  : std::vector<std::string>()),
               m_config(config ? config : Config::GrpcServiceConfig::CreateDefault()),
               m_streamSpool(MakeStreamSpoolCache(*m_config))
         {
@@ -356,7 +368,7 @@ namespace OdbDesignServer
             }
             catch (const std::exception &e)
             {
-                std::string error = "Internal server error: " + FormatExceptionForStatus(e);
+                std::string error = "Internal server error: " + FormatExceptionForStatus(e, m_designPathRoots);
                 return {grpc::StatusCode::INTERNAL, error};
             }
         }
@@ -559,7 +571,7 @@ namespace OdbDesignServer
             }
             catch (const std::exception& e)
             {
-                std::string error = "Internal server error: " + FormatExceptionForStatus(e);
+                std::string error = "Internal server error: " + FormatExceptionForStatus(e, m_designPathRoots);
                 return {grpc::StatusCode::INTERNAL, error};
             }
         }
@@ -672,7 +684,7 @@ namespace OdbDesignServer
             }
             catch (const std::exception &e)
             {
-                std::string error = "Internal server error: " + FormatExceptionForStatus(e);
+                std::string error = "Internal server error: " + FormatExceptionForStatus(e, m_designPathRoots);
                 return {grpc::StatusCode::INTERNAL, error};
             }
         }
@@ -894,7 +906,7 @@ namespace OdbDesignServer
             }
             catch (const std::exception &e)
             {
-                std::string error = "Internal server error: " + FormatExceptionForStatus(e);
+                std::string error = "Internal server error: " + FormatExceptionForStatus(e, m_designPathRoots);
                 return {grpc::StatusCode::INTERNAL, error};
             }
         }
@@ -1097,7 +1109,7 @@ namespace OdbDesignServer
             {
                 // Through the same formatter as every other handler: a raw
                 // what() can carry the extracted archive's path.
-                std::string error = "Internal server error: " + FormatExceptionForStatus(e);
+                std::string error = "Internal server error: " + FormatExceptionForStatus(e, m_designPathRoots);
                 return { grpc::StatusCode::INTERNAL, error };
             }
         }
@@ -1153,7 +1165,7 @@ namespace OdbDesignServer
             }
             catch (const std::exception &e)
             {
-                std::string error = "Internal server error: " + FormatExceptionForStatus(e);
+                std::string error = "Internal server error: " + FormatExceptionForStatus(e, m_designPathRoots);
                 return {grpc::StatusCode::INTERNAL, error};
             }
         }
@@ -1177,7 +1189,7 @@ namespace OdbDesignServer
             }
             catch (const std::exception &e)
             {
-                std::string error = "Internal server error: " + FormatExceptionForStatus(e);
+                std::string error = "Internal server error: " + FormatExceptionForStatus(e, m_designPathRoots);
                 return {grpc::StatusCode::INTERNAL, error};
             }
         }

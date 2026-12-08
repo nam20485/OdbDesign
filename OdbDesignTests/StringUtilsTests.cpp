@@ -1,10 +1,14 @@
 #include <gtest/gtest.h>
+#include <algorithm>
+#include <filesystem>
 #include <string>
 #include <vector>
 
 #include "str_utils.h"
+#include "Fixtures/TestUtils.h"
 
 using namespace Utils;
+using namespace Odb::Test::Utils;
 
 namespace Odb::Test
 {
@@ -253,5 +257,221 @@ namespace Odb::Test
     {
         EXPECT_EQ(str_redact_paths(""), "");
         EXPECT_EQ(str_redact_paths("[] \"\" a"), "[] \"\" a");
+    }
+
+    // ---- str_strip_path_roots / path_root_spellings -----------------------
+    //
+    // str_redact_paths reads brackets. A design's name is chosen by whoever
+    // uploaded it, uploads accept ']' and '[', and the name is a directory of
+    // the extracted path: "misc/info file does not exist:
+    // [/srv/odb/designs/]x/sample_design/misc/info]" has its ']' inside the
+    // path, and the bracket rule leaves "…/designs]x/sample_design/misc/info]"
+    // — the designs directory's own name, and the rest of the path as free
+    // text. The server's part of the path is therefore cut out first, by
+    // knowing it. These tests pin that.
+
+    TEST(StringUtilsTests, StripPathRoots_PathUnderTheRoot_CutBackToWhatFollowsIt)
+    {
+        EXPECT_EQ(str_strip_path_roots("cannot open [/srv/designs/x/misc/info]", {"/srv/designs"}),
+            "cannot open [/x/misc/info]");
+    }
+
+    TEST(StringUtilsTests, StripPathRoots_EveryOccurrence_CutWhereverItStands)
+    {
+        // in brackets, in quotes, and bare at the end of the text
+        EXPECT_EQ(str_strip_path_roots("a [/srv/designs/x] b \"/srv/designs/y/z\" c /srv/designs",
+            {"/srv/designs"}),
+            "a [/x] b \"/y/z\" c ");
+    }
+
+    TEST(StringUtilsTests, StripPathRoots_LongerNameThatStartsWithTheRoot_LeftAlone)
+    {
+        // a root matches only where a path component ends
+        EXPECT_EQ(str_strip_path_roots("[/srv/designs2/x] [/srv/designsx/y] in /srv/designs:",
+            {"/srv/designs"}),
+            "[/srv/designs2/x] [/srv/designsx/y] in /srv/designs:");
+    }
+
+    TEST(StringUtilsTests, StripPathRoots_TheRootItself_CutHoweverItIsWritten)
+    {
+        const std::vector<std::string> roots{"/srv/designs"};
+        // closed by a bracket or a quote ...
+        EXPECT_EQ(str_strip_path_roots("cache directory [/srv/designs] and \"/srv/designs\"", roots),
+            "cache directory [] and \"\"");
+        // ... and bare: it is the server's directory outside brackets too
+        EXPECT_EQ(str_strip_path_roots("cache directory: /srv/designs", roots),
+            "cache directory: ");
+        // but the same letters with more of a name after them are another path
+        EXPECT_EQ(str_strip_path_roots("cache directory: /srv/designs2", roots),
+            "cache directory: /srv/designs2");
+    }
+
+    TEST(StringUtilsTests, StripPathRoots_RelativeRoot_MatchesOnlyAWholeComponent)
+    {
+        // the same word in the thrower's wording ("eda/data") is not a path
+        // under the root: no separator follows it
+        EXPECT_EQ(str_strip_path_roots("eda/data file does not exist: [data/x/misc/info]", {"data"}),
+            "eda/data file does not exist: [/x/misc/info]");
+    }
+
+    TEST(StringUtilsTests, StripPathRoots_RootWrittenWithItsTrailingSeparator_CutBeforeAnyName)
+    {
+        // ends at a component boundary by itself, so the name that follows
+        // need not be separated
+        EXPECT_EQ(str_strip_path_roots("cannot open data/x/info", {"data/"}),
+            "cannot open x/info");
+    }
+
+    TEST(StringUtilsTests, StripPathRoots_SeveralRoots_EachCut)
+    {
+        EXPECT_EQ(str_strip_path_roots("a [/srv/designs/x] b \"/other/designs/y\"",
+            {"/srv/designs", "/other/designs"}),
+            "a [/x] b \"/y\"");
+    }
+
+    TEST(StringUtilsTests, StripPathRoots_ARootInsideAnother_TheLongerIsCutFirst)
+    {
+        // a designs directory given relative, and the same directory absolute:
+        // cutting "data" out of the absolute path first would leave
+        // "/home/user/..." behind, outside the reach of the longer root
+        const std::vector<std::string> shortestFirst{"data", "/home/user/data"};
+        const std::string what = "misc/info file does not exist: [/home/user/data/]x/sample_design/misc/info]";
+
+        EXPECT_EQ(str_strip_path_roots(what, shortestFirst),
+            "misc/info file does not exist: [/]x/sample_design/misc/info]");
+        const auto status = str_redact_paths(str_strip_path_roots(what, shortestFirst));
+        EXPECT_EQ(status, "misc/info file does not exist: [/]x/sample_design/misc/info]");
+        EXPECT_EQ(status.find("user"), std::string::npos);
+    }
+
+    TEST(StringUtilsTests, StripPathRoots_NoRootsOrEmptyRootOrEmptyText_TextLeftAsItIs)
+    {
+        const std::string message = "cannot open [/srv/designs/x]";
+        EXPECT_EQ(str_strip_path_roots(message, {}), message);
+        EXPECT_EQ(str_strip_path_roots(message, {""}), message);
+        EXPECT_EQ(str_strip_path_roots("", {"/srv/designs"}), "");
+    }
+
+    TEST(StringUtilsTests, StripPathRoots_NameInsideThePathCannotHideTheRoot)
+    {
+        const std::vector<std::string> roots{"/srv/odb/designs"};
+        const std::string lead = "misc/info file does not exist: [/srv/odb/designs/";
+        const std::string tail = "/sample_design/misc/info]";
+        // a leading ']', a ']' after a name, and both brackets in the name
+        EXPECT_EQ(str_strip_path_roots(lead + "]x" + tail, roots),
+            "misc/info file does not exist: [/]x" + tail);
+        EXPECT_EQ(str_strip_path_roots(lead + "a]b" + tail, roots),
+            "misc/info file does not exist: [/a]b" + tail);
+        EXPECT_EQ(str_strip_path_roots(lead + "]b[c" + tail, roots),
+            "misc/info file does not exist: [/]b[c" + tail);
+    }
+
+    TEST(StringUtilsTests, StripPathRoots_ThenRedactPaths_BracketInTheNameLeaksNoServerDirectory)
+    {
+        // the two steps as the status formatter applies them
+        const std::vector<std::string> roots{"/srv/odb/designs"};
+        const std::string what = "misc/info file does not exist: [/srv/odb/designs/]x/sample_design/misc/info]";
+        const auto status = str_redact_paths(str_strip_path_roots(what, roots));
+
+        // the bracket rule still cuts at the ']' of the name: what it leaves
+        // as free text is the design's own name and the archive's contents
+        EXPECT_EQ(status, "misc/info file does not exist: [/]x/sample_design/misc/info]");
+        EXPECT_EQ(status.find("designs"), std::string::npos);
+        EXPECT_EQ(status.find("/srv"), std::string::npos);
+    }
+
+    TEST(StringUtilsTests, StripPathRoots_ThenRedactPaths_NameWithoutABracket_SameResultAsBefore)
+    {
+        const std::vector<std::string> roots{"/srv/odb/designs"};
+        const std::string what = "misc/info file does not exist: [/srv/odb/designs/plain/sample_design/misc/info]";
+        EXPECT_EQ(str_redact_paths(str_strip_path_roots(what, roots)),
+            "misc/info file does not exist: [info]");
+    }
+
+    TEST(StringUtilsTests, PathRootSpellings_AbsoluteDirectory_GivenAndResolvedSpellings)
+    {
+        auto temp = TestUtils::createManagedTempDirectory("odbtest_roots");
+        ASSERT_NE(temp, nullptr);
+        const auto given = temp->path().lexically_normal().string();
+
+        const auto spellings = path_root_spellings(given);
+
+        // as given; with symbolic links resolved, when the path has any
+        // (macOS: /var -> /private/var)
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(), given), spellings.end());
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(),
+            std::filesystem::weakly_canonical(given).lexically_normal().string()), spellings.end());
+    }
+
+    TEST(StringUtilsTests, PathRootSpellings_RelativeDirectory_GivenAndAbsoluteSpellings)
+    {
+        // nothing of it needs to exist
+        const auto spellings = path_root_spellings("zzt_no_such_dir/designs");
+
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(), "zzt_no_such_dir/designs"),
+            spellings.end());
+        auto absolute = 0;
+        for (const auto& spelling : spellings)
+        {
+            if (std::filesystem::path(spelling).is_absolute())
+            {
+                ++absolute;
+                // absolute, and the directory it names is still that one
+                EXPECT_NE(spelling.find("zzt_no_such_dir/designs"), std::string::npos);
+            }
+        }
+        EXPECT_GE(absolute, 1);
+    }
+
+    TEST(StringUtilsTests, PathRootSpellings_ThroughASymbolicLink_LinkAndTargetSpellings)
+    {
+        auto temp = TestUtils::createManagedTempDirectory("odbtest_roots");
+        ASSERT_NE(temp, nullptr);
+        const auto target = temp->path() / "target";
+        const auto link = temp->path() / "link";
+        ASSERT_TRUE(std::filesystem::create_directory(target));
+        std::error_code ec;
+        std::filesystem::create_symlink(target, link, ec);
+        if (ec)
+        {
+            GTEST_SKIP() << "a symbolic link cannot be created here: " << ec.message();
+        }
+        const auto linkSpelling = link.lexically_normal().string();
+        const auto targetSpelling = std::filesystem::weakly_canonical(link).lexically_normal().string();
+        ASSERT_NE(linkSpelling, targetSpelling) << "the temporary directory's own path has a symbolic link";
+
+        const auto spellings = path_root_spellings(linkSpelling);
+
+        // a path written through the link and one written through the target
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(), linkSpelling), spellings.end());
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(), targetSpelling), spellings.end());
+    }
+
+    TEST(StringUtilsTests, PathRootSpellings_FormWithoutADirectoryOfItsOwn_LeftOut)
+    {
+        // removing "" or "/" would edit text that is not the server's
+        EXPECT_TRUE(path_root_spellings("").empty());
+        EXPECT_TRUE(path_root_spellings("/").empty());
+#ifdef _WIN32
+        EXPECT_TRUE(path_root_spellings("C:\\").empty());
+#endif
+        // "." names one, but only through the working directory
+        for (const auto& spelling : path_root_spellings("."))
+        {
+            EXPECT_NE(spelling, ".");
+            EXPECT_NE(spelling, "/");
+            EXPECT_FALSE(spelling.empty());
+        }
+    }
+
+    TEST(StringUtilsTests, PathRootSpellings_NoSpellingTwice)
+    {
+        auto temp = TestUtils::createManagedTempDirectory("odbtest_roots");
+        ASSERT_NE(temp, nullptr);
+        const auto spellings = path_root_spellings(temp->path().string());
+        ASSERT_FALSE(spellings.empty());
+        auto sorted = spellings;
+        std::sort(sorted.begin(), sorted.end());
+        EXPECT_EQ(std::unique(sorted.begin(), sorted.end()), sorted.end());
     }
 } // namespace Odb::Test

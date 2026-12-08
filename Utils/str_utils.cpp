@@ -3,6 +3,8 @@
 #include <string>
 #include <algorithm>
 #include <vector>
+#include <filesystem>
+#include <system_error>
 
 
 namespace Utils
@@ -72,6 +74,75 @@ namespace Utils
             pos = close + 1;
         }
         return redacted;
+    }
+
+    std::vector<std::string> path_root_spellings(const std::string& directory)
+    {
+        namespace fs = std::filesystem;
+        std::vector<std::string> spellings;
+        const auto add = [&spellings](const fs::path& candidate, const std::error_code& ec)
+        {
+            if (ec)
+            {
+                return;
+            }
+            // No trailing separator, so that the root matches what follows it
+            const auto normalized = candidate.lexically_normal();
+            // Nothing to remove for a form that is not a directory of its own:
+            // removing "." or "/" would edit text that is not the server's
+            if (normalized.empty() || normalized == "." || !normalized.has_relative_path())
+            {
+                return;
+            }
+            const auto text = normalized.string();
+            if (std::find(spellings.begin(), spellings.end(), text) == spellings.end())
+            {
+                spellings.push_back(text);
+            }
+        };
+
+        const fs::path given(directory);
+        std::error_code ec;
+        add(given, ec);
+        add(fs::absolute(given, ec), ec);
+        ec.clear();
+        add(fs::weakly_canonical(given, ec), ec);
+        return spellings;
+    }
+
+    std::string str_strip_path_roots(const std::string& message, const std::vector<std::string>& roots)
+    {
+        // The longest root first: one root can lie inside another ("data" and
+        // "/home/user/data"), and cutting the shorter one out of a path that
+        // lies in the other would leave the other unable to match
+        auto ordered = roots;
+        std::stable_sort(ordered.begin(), ordered.end(),
+            [](const std::string& a, const std::string& b) { return a.size() > b.size(); });
+
+        std::string stripped = message;
+        for (const auto& root : ordered)
+        {
+            if (root.empty())
+            {
+                continue;
+            }
+            // A root written with its trailing separator ends at a component
+            // boundary by itself; any other one must be followed by one
+            const bool endsAtComponent = is_path_separator(root.back());
+            std::size_t pos = 0;
+            while ((pos = stripped.find(root, pos)) != std::string::npos)
+            {
+                const auto after = pos + root.size();
+                if (!endsAtComponent && after < stripped.size()
+                    && !is_path_separator(stripped[after]) && stripped[after] != ']' && stripped[after] != '"')
+                {
+                    pos = after;
+                    continue;
+                }
+                stripped.erase(pos, root.size());
+            }
+        }
+        return stripped;
     }
 
     //! std::isspace(char) can only handle chars in the range [0,255] 
