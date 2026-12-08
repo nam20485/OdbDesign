@@ -80,6 +80,12 @@ namespace Utils
     {
         namespace fs = std::filesystem;
         std::vector<std::string> spellings;
+        // Nothing is built from an empty path. Left to the standard library,
+        // "absolute" of one is the working directory (libc++).
+        if (directory.empty())
+        {
+            return spellings;
+        }
         const auto add = [&spellings](const fs::path& candidate, const std::error_code& ec)
         {
             if (ec)

@@ -16,6 +16,7 @@
 #include <gtest/gtest.h>
 #include <grpcpp/server_context.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -36,6 +37,15 @@ using namespace Odb::Grpc;
 namespace
 {
 	namespace fs = std::filesystem;
+
+	// The text with every backslash turned into a slash. std::filesystem
+	// writes the platform's own separator; an assertion is about every other
+	// character.
+	std::string withForwardSlashes(std::string text)
+	{
+		std::replace(text.begin(), text.end(), '\\', '/');
+		return text;
+	}
 }
 
 namespace Odb::Test
@@ -160,15 +170,14 @@ namespace Odb::Test
 			// reads what is left of the path. It ends a token at the ']' of the
 			// name, so the name's second half and the archive's contents
 			// follow outside it — the client's own text, every character.
-			const std::string sep = fs::path("/").string();
 			std::string remainder;
 			if (std::string(name) == "]x")
 			{
-				remainder = "[/]x" + sep + "sample_design" + sep + "misc" + sep + "info]";
+				remainder = "[/]x/sample_design/misc/info]";
 			}
 			else if (std::string(name) == "a]b")
 			{
-				remainder = "[a]b" + sep + "sample_design" + sep + "misc" + sep + "info]";
+				remainder = "[a]b/sample_design/misc/info]";
 			}
 			else
 			{
@@ -178,7 +187,8 @@ namespace Odb::Test
 			ASSERT_NO_FATAL_FAILURE(expectStatusNamesTheFileWithoutItsServerPath(status,
 				"misc/info file does not exist: ["));
 			// exactly this text and nothing else
-			EXPECT_EQ(status.error_message(), "Internal server error: misc/info file does not exist: " + remainder);
+			EXPECT_EQ(withForwardSlashes(status.error_message()),
+				"Internal server error: misc/info file does not exist: " + remainder);
 		}
 	}
 

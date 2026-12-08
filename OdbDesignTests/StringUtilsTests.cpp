@@ -405,22 +405,16 @@ namespace Odb::Test
 
     TEST(StringUtilsTests, PathRootSpellings_RelativeDirectory_GivenAndAbsoluteSpellings)
     {
-        // nothing of it needs to exist
+        namespace fs = std::filesystem;
+        // nothing of it needs to exist. The spellings are written the way
+        // this process writes paths (the platform's own separator).
+        const auto given = fs::path("zzt_no_such_dir/designs").lexically_normal().string();
+        const auto absolute = fs::absolute(fs::path(given)).lexically_normal().string();
+
         const auto spellings = path_root_spellings("zzt_no_such_dir/designs");
 
-        EXPECT_NE(std::find(spellings.begin(), spellings.end(), "zzt_no_such_dir/designs"),
-            spellings.end());
-        auto absolute = 0;
-        for (const auto& spelling : spellings)
-        {
-            if (std::filesystem::path(spelling).is_absolute())
-            {
-                ++absolute;
-                // absolute, and the directory it names is still that one
-                EXPECT_NE(spelling.find("zzt_no_such_dir/designs"), std::string::npos);
-            }
-        }
-        EXPECT_GE(absolute, 1);
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(), given), spellings.end());
+        EXPECT_NE(std::find(spellings.begin(), spellings.end(), absolute), spellings.end());
     }
 
     TEST(StringUtilsTests, PathRootSpellings_ThroughASymbolicLink_LinkAndTargetSpellings)
@@ -429,15 +423,23 @@ namespace Odb::Test
         ASSERT_NE(temp, nullptr);
         const auto target = temp->path() / "target";
         const auto link = temp->path() / "link";
-        ASSERT_TRUE(std::filesystem::create_directory(target));
         std::error_code ec;
+        std::filesystem::create_directory(target, ec);
+        ASSERT_FALSE(ec) << ec.message();
         std::filesystem::create_symlink(target, link, ec);
         if (ec)
         {
             GTEST_SKIP() << "a symbolic link cannot be created here: " << ec.message();
         }
+        const auto resolved = std::filesystem::weakly_canonical(link, ec);
+        if (ec)
+        {
+            // a Windows runner has accepted the link and then refused to
+            // resolve it ("Access is denied")
+            GTEST_SKIP() << "a symbolic link cannot be resolved here: " << ec.message();
+        }
         const auto linkSpelling = link.lexically_normal().string();
-        const auto targetSpelling = std::filesystem::weakly_canonical(link).lexically_normal().string();
+        const auto targetSpelling = resolved.lexically_normal().string();
         ASSERT_NE(linkSpelling, targetSpelling) << "the temporary directory's own path has a symbolic link";
 
         const auto spellings = path_root_spellings(linkSpelling);
