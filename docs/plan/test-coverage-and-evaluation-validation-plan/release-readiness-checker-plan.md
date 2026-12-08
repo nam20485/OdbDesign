@@ -25,7 +25,7 @@ Verified behavior:
 - `report` exits 0 with a truthful picture; `validate --profile eval|production` exits 1
   (NOT READY) on the current state. `--no-probes` gives a fast, side-effect-free glance.
 - Real findings already surfaced: `M1-01` batch tests not registered; `PKG-01` commercial
-  packaging latest run cancelled; `PROTO-01/02` drift in 3 model protos vs both clients.
+  packaging latest run cancelled; `PROTO-01/02` drift in 3 model protos vs both clients (the 2026-11-17 state; both clients synced them on 2026-11-21 — today's drift is in `grpc/service.proto`, see §11).
 - Probes attempt real execution: `SEC-01` (F004) launches the server and reports `blocked`
   with the genuine `libprotobuf.so.33.4.0` missing-lib error in this checkout (the dynamic
   runtime triplet is absent here); commercial license/loopback probes report `blocked`
@@ -195,7 +195,7 @@ A small set of evaluator types, all evidence-driven:
 | `SRC-*` coverage | Latest CI artifact numbers (73.16% headline; handwritten recalc) — but **no branch data, no complete denominator** → reported as partial/pending until M0 | Full >90% line/func + ≥85% branch gate from `check_coverage.py` |
 | `SRC-*` test deliverables | Which required test files exist/registered; skip count from latest results | Real-transport suites present & passing |
 | `PKG-*` | Commercial packaging run status via `gh` (currently **fail**) | Passing run + verified artifact |
-| `PROTO-*` | Drift detector: canonical vs vendored proto diff (currently **3 files differ**) — labeled drift, not proof | Reconciled + real .NET round trips |
+| `PROTO-*` | Drift detector: canonical vs vendored proto diff (3 model protos differed on 2026-11-17 and were synced on 2026-11-21; the drift today is in `grpc/service.proto`, which the detector does not compare — §11) — labeled drift, not proof | Reconciled + real .NET round trips |
 | `SEC-*`, `LIC-*`, `LOOP-*` | Probes built; report `blocked` where the subject binary/behavior doesn't exist yet (e.g. commercial build fails) | Probes execute real checks and report pass/fail |
 | `REST/GRPC/DOTNET/E2E/CORP/PERF/...` | `pending` (acceptance runs not built) | Ingested structured evidence |
 
@@ -238,3 +238,51 @@ This table is the point: the tool gives a **truthful progress picture immediatel
 1. **Autonomy depth — resolved:** no cheap/lite version. The checker is built complete with real probes that execute checks; `validate` does real validation. The only deferred effort is *orchestrating* heavy acceptance runs (clean VMs, customer corpus, soak), which is the main plan's C3/E2E harness work, not the checker. `--no-probes` exists only as an optional fast, side-effect-free progress glance.
 2. **Naming — confirmed:** `scripts/release_readiness.py` + `scripts/release_readiness_criteria.json`.
 3. **Default profile — confirmed:** `eval`.
+
+---
+
+## 11. Evidence from source-controlled systems — `proto_drift` and `coverage` (plan added 2026-12-03, awaiting feedback; no code changed yet)
+
+**Why.** §2 and §6 promise evidence "from repo + CI artifacts/API"; the implementation reads this one machine's directories instead. Three gaps, confirmed against the code on 2026-12-03:
+
+| | What the code does today | What §2/§6 say | Effect |
+|---|---|---|---|
+| **G1** | `ev_proto_drift` (`scripts/release_readiness.py:127-151`) opens `params.client_dir` — a hard-coded `/home/nam20485/...` path in the registry — and compares canonical → client by basename only | read the clients' vendored protos from a source any machine can reach, in both directions | on any other machine PROTO-01/02 are `blocked`; a vendored proto the canonical tree does not have is invisible |
+| **G2** | globs `OdbDesignLib/protoc/*.proto` only (`:134`) | PROTO-03: "complete shipped proto graph" (27 files = 26 models + `grpc/service.proto`) | `service.proto` is never compared |
+| **G3** | `ev_coverage` (`:211-253`) parses a local tracefile (`release-readiness/evidence/coverage.info` or `--evidence-dir`); nothing is downloaded; `--candidate` is never checked against it | "coverage ≥ threshold from latest CI artifact" | a tracefile produced for another commit can turn M0-01/SRC-01 green; CI's own artifact is never read |
+
+**Live consequence of G2 (found 2026-12-03).** Canonical `OdbDesignServer/protoc/grpc/service.proto` gained `optional uint64 total_records = 2;` on the batch response in `34f142f6` (2026-11-21; on `development` and `nam20485`, not yet on `main`/`release`). Both clients' vendored copies lack it: blob `ddadf3bc…` canonical against `11738c83…` on both clients' `main`. Both clients last synced their protos on 2026-11-21 (3D client `59ded85f`, info client `4aa1f9d5`), the day the server added the field, and the synced `service.proto` does not contain it. All 26 model protos match byte for byte on both clients' `main` today (2026-12-04, compared by blob SHA through the contents API): the three model-proto differences recorded in §0 and §6 are the 2026-11-17 state, synced on 2026-11-21. So the checker reports no drift, because the one file that drifted is the one it does not compare. The field is additive and wire-compatible, but neither client can verify batch completeness, which is the contract the field exists for, and the main plan's §8.7 note that the service proto "matched both vendored clients" dates from 2026-11-17. Syncing the two clients is C4 work, separate from this section; the point here is that the checker cannot see it.
+
+**Design.**
+
+*G2 + G1 — `proto_drift` against the complete graph, read through the GitHub API.*
+
+- Canonical side = the 27 files above, taken from the tree the checker runs on. Registry params become `repo`, `ref`, `proto_dir` (replacing `client_dir`; `client_dir` stays as an offline alternative).
+- One contents-API call per directory lists name + git blob SHA for the client (`gh api repos/<repo>/contents/<dir>?ref=<ref>`). The canonical blob SHA is computed locally (`sha1("blob <len>\0" + bytes)`), which reproduces the API's `sha` exactly, so no file bodies are downloaded. The resolved commit of `ref` and a sha256 per file are recorded in the evidence (the manifest's `protos` map format).
+- Compared in both directions: missing in client, content differs, extra in client.
+- Network or auth failure → `unknown` (never `fail`, which asserts drift, and never `pass`). Empty listing → `unknown` (configuration error). Missing, different or extra file → `fail`, listing the paths.
+
+*G3 — coverage from the CI artifact, bound to the candidate.*
+
+- Source of truth: artifact `linux-coverage-report` of the latest successful `push` run of workflow `Code Coverage` on the candidate's branch, the selection rule `jekyll-gh-pages.yml` already uses. The number is read from the artifact's raw `coverage.info` by the existing `_parse_lcov`; thresholds and the M0-01 inventory gate are unchanged.
+- New options: `--coverage-source {local,ci,auto}` (default `auto`: local tracefile if present, else CI) and `--coverage-run <id>` to pin a run for an audit.
+- Binding: the workflow run's `headSha` must equal `--candidate`. The artifact's `provenance.json.source_commit` is then checked as a second line: on a `push` run it is the pushed commit itself; on a `pull_request` run it is GitHub's temporary merge commit, whose parents are exactly the base tip and the PR head (measured 2026-12-03: the artifact of the run for #662's head names `a10ef2c3`, "Merge 08d0a6f8 into 50927ac6"). Anything else is `pending`, with the offending SHA in the detail. `source_dirty` is shown in the evidence; note that it reads `true` on every CI run today, because the coverage output directory is written inside the checkout before the flag is computed — the checker reports it, it does not act on it until `coverage.sh` excludes its own output.
+- Distinct outcomes: source unreachable → `unknown`; no successful run for the branch → `pending`; artifact missing or expired (30-day retention) → `pending`; artifact unreadable → `unknown`; thresholds unmet → `fail`; met → `pass`.
+
+**Tests (no string-presence checks).** The checker has no tests today. The pattern to follow is `eval_manifest.py self-test` (`scripts/eval_manifest.py:746-785`): each control builds real inputs and asserts status and exit code, in-process and through the CLI. Both evaluators take their data through one injectable function each (`proto_fetch`, `artifact_fetch`), so no test needs the network.
+
+- Protos: identical listing → `pass`; one altered blob (the real `service.proto` pair) → `fail` with exactly that path; one missing → `fail`; one extra → `fail`; fetcher raises → `unknown`; local mode with a one-byte difference → `fail`.
+- Coverage: an in-memory artifact zip holding a tracefile with hand-computed counts → the metrics equal those counts; exactly 90.00% → `fail` (strict, as `coverage.sh` is); a provenance naming another commit → `pending`; a committed excerpt of a real artifact → `fail` at SRC-01's floors and `pass` at M0-01's; no run → `pending`; fetcher raises → `unknown`.
+- One live smoke by hand after each part: `report --json --no-probes` must show `fail` on `grpc/service.proto` for PROTO-01/02, and the real artifact numbers for M0-01/SRC-01.
+
+**Order.** G2 (smallest; makes the live drift visible) → G1 → G3. Each part ships with its controls and a `scripts/README.md` update. Not wired into CI (unchanged from §7): `validate` would need access to the private `intel-agency` repo, and an unreachable source is an honest `unknown` there.
+
+**Same defect class, noticed while analysing (proposed for the same change):** `gh_workflow_status` (`:154-179`) takes the latest run on any branch with any head, so PKG-01 can go green on another branch's run; M1-03's JUnit evidence is a local file, not CI's result. Both get the same treatment: bound to the candidate's branch and SHA, read from the CI artifact.
+
+**Decisions for you.**
+
+1. `ref` for the two clients: branch `main` (tracks the clients as they are) or a pinned commit (reproducible, needs a registry bump per sync). Proposed: `main`.
+2. Default `--coverage-source`: `auto` (keeps today's local behaviour) or `ci` for `validate`. Proposed: `auto`, with `validate` printing which source it used.
+3. Include the two same-class fixes (`gh_workflow_status`, JUnit evidence) or keep this to G1–G3? Proposed: include.
+4. `--na` can waive any registry criterion at run time although the main plan (§10) makes N/A a plan-level decision. Restrict it to criteria the plan does not generate, or leave it? Proposed: leave it, separate decision.
+5. Where it lands: its own PR, or riding the U6 test PR (no shared files; one approval round fewer). Proposed: rides the U6 PR.

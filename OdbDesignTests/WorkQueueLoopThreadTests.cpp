@@ -195,8 +195,19 @@ namespace Odb::Test
         loop.addWorkItem(WorkItem{ 2 });
 
         loop.startProcessing();
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
-        loop.stopProcessing(); // thread already exited after the failure; joins
+        // Wait for the processor to have recorded the failing item, so the
+        // test does not depend on where the stop lands relative to the loop
+        // thread's start. The loop's own exit rule (it ends only once stopped
+        // AND the queue is empty or an item has failed; items are popped only
+        // after successful processing) would give the same result without the
+        // wait. With it, the snapshot below is read after the processor has
+        // provably run.
+        const bool reachedFailingItem = waitFor([&] { return recorder.snapshot().size() == 1; },
+                                                 std::chrono::milliseconds(2000));
+        // stop before asserting: a fatal assertion would otherwise return with
+        // the loop thread still joinable, and destroying it terminates the process
+        loop.stopProcessing(); // the loop stops itself after the failure; this joins it
+        ASSERT_TRUE(reachedFailingItem);
 
         EXPECT_EQ(recorder.snapshot(), (std::vector<int>{ 0 }));
     }
@@ -227,8 +238,10 @@ namespace Odb::Test
     TEST(WorkQueueLoopThreadTests, ProcessorException_Contained_StopsLoopAndSurfacesError)
     {
         Recorder recorder;
-        WorkQueueLoopThread<WorkItem> loop([&recorder](WorkItem& item) -> bool
+        std::atomic<bool> processorEntered{ false };
+        WorkQueueLoopThread<WorkItem> loop([&recorder, &processorEntered](WorkItem& item) -> bool
         {
+            processorEntered = true;
             if (item.value == 0)
             {
                 throw std::runtime_error("processor boom");
@@ -241,8 +254,15 @@ namespace Odb::Test
         loop.addWorkItem(WorkItem{ 1 });
 
         loop.startProcessing();
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
-        loop.stopProcessing(); // loop already exited after the contained failure; joins cleanly
+        // Nothing is recorded on the throwing path, so wait for the processor
+        // to have been entered; the loop thread then contains the exception
+        // and stops. stopProcessing() joins it, so lastProcessingError() is
+        // read after the thread wrote it.
+        const bool processorRan = waitFor([&] { return processorEntered.load(); },
+                                           std::chrono::milliseconds(2000));
+        // stop before asserting (see the failure test above for why)
+        loop.stopProcessing(); // the loop stopped itself after the contained failure; this joins it
+        ASSERT_TRUE(processorRan);
 
         EXPECT_TRUE(recorder.snapshot().empty());
         EXPECT_NE(loop.lastProcessingError().find("processor boom"), std::string::npos);
