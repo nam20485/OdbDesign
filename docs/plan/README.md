@@ -28,7 +28,7 @@ decision records that govern it. Finished work lives in
 * [`issues-611-614-website-cdash-plan.md`](issues-611-614-website-cdash-plan.md) — **decided 2026-11-07 (D1–D7), ready for execution**; no repo changes yet. CDash, GH Pages refactor, Doxygen expansion, apex-domain 404.
 
 ### Client unification
-* [`client-unification-analysis.md`](client-unification-analysis.md) — adopted 2026-11-08, amended 2026-12-01 (§10, confirmed by the user): phased shared-library extraction toward `odbdesign-model-lib` (Option 2) — protos + codegen, a .NET client, and the Phase 3 C++ shared library; no server code moves. **Phase 0 (the drift tripwire) is in review since 2026-12-08: [info client PR #31](https://github.com/nam20485/Odbdesign-info-client-india79-b/pull/31) and [3D client PR #69](https://github.com/intel-agency/odbdesign-3d-client-prototype/pull/69). Phases 1–4 are not started.**
+* [`client-unification-analysis.md`](client-unification-analysis.md) — adopted 2026-11-08, amended 2026-12-01 (§10.1–10.8, confirmed by the user) and 2026-12-08 (§10.9, an implementation record): phased shared-library extraction toward `odbdesign-model-lib` (Option 2) — protos + codegen, a .NET client, and the Phase 3 C++ shared library; no server code moves. **Phase 0 (the drift tripwire) is in review since 2026-12-08: [info client PR #31](https://github.com/nam20485/Odbdesign-info-client-india79-b/pull/31) and [3D client PR #69](https://github.com/intel-agency/odbdesign-3d-client-prototype/pull/69). Phases 1–4 are not started.**
 
 ### Commercialization
 * `commercialization/` — *kept as local working copies only (gitignored); not part of the public plan index.*
