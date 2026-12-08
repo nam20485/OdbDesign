@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 #include <typeinfo>
@@ -41,6 +42,28 @@ namespace
 	constexpr auto kLayerFeatures = "steps/step/layers/layer-1/features";
 	constexpr auto kEdaData = "steps/step/eda/data";
 	constexpr auto kNetlist = "steps/step/netlists/cadnet/netlist";
+
+	// Is `p` `dir` itself or something below it? Compared one path component
+	// at a time, so "a/b" is not below "a/bb" (a string prefix test would say
+	// it is).
+	bool isAtOrBelow(const fs::path& p, const fs::path& dir)
+	{
+		auto pIt = p.begin();
+		const auto pEnd = p.end();
+		for (auto dirIt = dir.begin(); dirIt != dir.end(); ++dirIt, ++pIt)
+		{
+			if (pIt == pEnd || *pIt != *dirIt)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	bool isBelow(const fs::path& p, const fs::path& dir)
+	{
+		return p != dir && isAtOrBelow(p, dir);
+	}
 }
 
 namespace Odb::Test
@@ -159,8 +182,15 @@ namespace Odb::Test
 		}
 		catch (const std::filesystem::filesystem_error& e)
 		{
-			// the operating system's own diagnosis, with the directory asked for
-			EXPECT_NE(std::string(e.what()).find(impossible.string()), std::string::npos)
+			// The standard library's own error, carried to the caller intact.
+			// Its path is the directory asked for (libstdc++, MSVC) or the
+			// first component of it that could not be created (libc++: here
+			// <blocker>/sub): either way part of the directory asked for,
+			// below the blocking file. Its message carries that path.
+			const auto named = e.path1();
+			EXPECT_TRUE(isBelow(named, blocker)) << "path1(): " << named;
+			EXPECT_TRUE(isAtOrBelow(impossible, named)) << "path1(): " << named;
+			EXPECT_NE(std::string(e.what()).find(named.string()), std::string::npos)
 				<< "what(): " << e.what();
 		}
 		catch (const std::exception& e)
@@ -172,14 +202,23 @@ namespace Odb::Test
 
 	TEST_F(ExceptionPropagationTests, DesignCache_LoadAllFileArchivesStopOnError_CorruptArchive_ThrowsRuntimeErrorNamingTheDesign)
 	{
+		// A directory of its own. The cache walks a directory in the order the
+		// file system lists it, which nothing specifies, and stops at the
+		// FIRST archive that fails. The fixture's scratch directory holds
+		// every test archive, damaged ones included.
+		const auto designsDir = m_scratchDir / "zzt_designs";
+		ASSERT_TRUE(fs::create_directory(designsDir)) << designsDir;
+
 		// a .tgz by name only: extraction fails in the real loader
-		const auto corrupt = m_scratchDir / "zzt_corrupt.tgz";
+		const auto corrupt = designsDir / "zzt_corrupt.tgz";
 		{
 			std::ofstream out(corrupt, std::ios::binary | std::ios::trunc);
 			out << "this is not a gzip archive, just text";
 		}
+		// what the assertions below rest on: nothing else is in there
+		ASSERT_EQ(std::distance(fs::directory_iterator(designsDir), fs::directory_iterator{}), 1);
 
-		DesignCache cache(m_scratchDir.string());
+		DesignCache cache(designsDir.string());
 		try
 		{
 			cache.loadAllFileArchives(/*stopOnError=*/true);
