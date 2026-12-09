@@ -97,10 +97,12 @@ namespace Utils
 		if (exitCode != static_cast<int>(e7zExitCode::Success) &&
 			exitCode != static_cast<int>(e7zExitCode::Warning))
 		{
-			auto message = "7z command failed (exit code = " + std::to_string(exitCode) + ")";
-			message += ", cwd: [" + current_path().string() + "]";
-			logerror(message);
-			throw std::runtime_error(message.c_str());
+			// The working directory is the server's own: it goes into the log
+			// with the failure, and not into the message a caller is answered
+			// with
+			logerror("7z command failed (exit code = " + std::to_string(exitCode)
+				+ "), cwd: [" + current_path().string() + "]");
+			throw std::runtime_error("7z command failed (exit code = " + std::to_string(exitCode) + ")");
 		}
 
 		loginfo("7z command succeeded");

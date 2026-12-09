@@ -226,7 +226,7 @@ namespace Odb::Lib::App
                     {
                         // continue if we encounter an error loading one
                         logexception(e);
-                        if (stopOnError) throw e;
+                        if (stopOnError) throw;
                     }
                 }
             }
@@ -565,7 +565,7 @@ namespace Odb::Lib::App
             {
                 std::string msg = "Failed to create design cache directory: " + m_directory;
                 logexception_msg(e, msg);
-                throw e;
+                throw;
 			}
         }
     }

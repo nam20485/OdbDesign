@@ -188,7 +188,7 @@ namespace Odb::Lib::FileModel::Design
             logexception_msg(e, m);
             // cleanup file
             infoFile.close();
-            throw e;
+            throw;
         }
 
         return true;
