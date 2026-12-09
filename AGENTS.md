@@ -28,7 +28,7 @@ nam/<feature>  →  nam20485  →  development (default)  →  staging  →  mai
 
 - Rebase is fine only on a private, never-pushed branch. Once commits are published, merge them; rewriting published commits desyncs the merge base for everyone downstream.
 - Squash is prohibited everywhere (directive 2026-09-10; the earlier "squash + delete-branch" allowance for feature PRs is revoked). Squash leaves no patch-equivalent commits behind, so the source branch reads as permanently unmerged and downstream merge bases desync — the same failure shape as the April 2026 replay described below.
-- **Enforced server-side since 2026-09-10:** rulesets `169324` (development) and `169360` (main/release/staging/production) set `pull_request.allowed_merge_methods: ["merge"]` — the merge-method dropdown offers nothing else on those bases. Ruleset `186765` (nam20485) **no longer carries the merge-method rule** (verified via the rulesets API 2026-11-08; ruleset last updated 2026-11-01), so squash/rebase are technically selectable again on `nam20485` PRs — repo policy is unchanged: always merge. **UI trap to know:** GitHub's "Update branch" split-button on an out-of-date PR offers "Update with rebase" in its dropdown — that is a rebase (it rewrites the PR branch server-side and force-pushes; commits get committer `GitHub <noreply@github.com>`). It is disabled by the merge-only ruleset on the bases above, but never use it anywhere: always click **"Update branch"** (merge). If a PR branch is rewritten anyway, remote is canonical — verify `git diff origin/<branch> <local>` is empty and `git cherry` shows no unique `+` commits before resetting local to remote.
+- **Enforced server-side since 2026-09-10:** rulesets `169324` (development) and `169360` (main/release/staging/production) set `pull_request.allowed_merge_methods: ["merge"]` — the merge-method dropdown offers nothing else on those bases. Ruleset `186765` (nam20485) **carries the merge-method rule again** (re-verified via the rulesets API 2026-12-02), so the dropdown offers only merge on every base — and repo policy is the same either way: always merge. **UI trap to know:** GitHub's "Update branch" split-button on an out-of-date PR offers "Update with rebase" in its dropdown — that is a rebase (it rewrites the PR branch server-side and force-pushes; commits get committer `GitHub <noreply@github.com>`). It is disabled by the merge-only ruleset on the bases above, but never use it anywhere: always click **"Update branch"** (merge). If a PR branch is rewritten anyway, remote is canonical — verify `git diff origin/<branch> <local>` is empty and `git cherry` shows no unique `+` commits before resetting local to remote.
 
 **Do not re-add `required_linear_history` to ruleset `169360`** (covers `main`, `release`, `staging`, `production`). It rejects merge commits while that same ruleset's `pull_request.allowed_merge_methods` permits only `["merge"]` — an unsatisfiable pair that makes those four branches unmergeable through any PR, leaving hand-rebase plus admin force-push as the only route in. That is what happened in April 2026: ~270 of `development`'s commits were replayed onto `main` with new SHAs, so the branches reported ~320 ahead / ~500 behind each other while `git cherry` showed 259 of them were patch-identical. It also dragged the merge base back to 2025-07-08, making a later real merge cost 148 conflicted files. Removed 2026-09-08, when `main` and `release` were re-baselined onto `development` (rollback tags: `backup/main-pre-rebaseline-20260908`, `backup/release-pre-rebaseline-20260908`).
 
@@ -36,7 +36,7 @@ Required checks differ per branch — check before waiting on CI:
 
 | Branch | Ruleset | Required status checks |
 |---|---|---|
-| `nam20485` | `186765` | `Codacy Static Code Analysis`, `CodeQL`, `Analyze (actions)`, `Analyze (c-cpp)`, `Analyze (javascript-typescript)`, `dependency-review` — **no CMake builds**. Also enforces (non-check rules, added by 2026-10-18): code coverage ≥85% with max drop 5, Copilot code review on push (incl. drafts), CodeQL code scanning (high+ security, errors), code quality (errors) |
+| `nam20485` | `186765` | `Codacy Static Code Analysis`, `CodeQL`, `Analyze (actions)`, `Analyze (c-cpp)`, `Analyze (javascript-typescript)`, `dependency-review`, `Codacy Coverage Variation`, `Codacy Diff Coverage` — **no CMake builds**; `strict: true`. `Codacy Coverage Variation` and `Codacy Diff Coverage` are posted by Codacy after the `Linux Coverage` job finishes, several minutes after everything else — not missing, just late. Also enforces (non-check rules, verified via the rulesets API 2026-12-02): a pull request rule (see below), CodeQL code scanning (high+ security, errors), code quality (errors), code coverage ≥60% with max drop 5 |
 | `development` | `169324` | `CMake-Multi-Platform-Build` × 3 — `(windows-2022, x64-release)`, `(ubuntu-24.04, linux-dynamic-release)`, `(macos-15, macos-release)` — plus `Generate-Submit-SBOM`, `Codacy Static Code Analysis`, `dependency-review`; `strict: true` |
 | `main`, `release`, `staging`, `production` | `169360` | Same three `CMake-Multi-Platform-Build` legs as `development`, plus `Generate-Submit-SBOM`, `Codacy Static Code Analysis`, `dependency-review` **and `Docker-Build-and-Publish`** |
 
@@ -45,9 +45,19 @@ Two requirements on `169360` were unsatisfiable and were removed on 2026-09-08 �
 1. **`required_linear_history`** — see above; it contradicted `allowed_merge_methods: ["merge"]`.
 2. **Required check `CMake-Multi-Platform-Build (ubuntu-24.04, linux-release)`** — no workflow produces that context. The matrix switched to `linux-dynamic-release` because the `linux-release` preset loads two protobuf copies and SIGABRTs (see `docs/completed/linux-dynamic-release-plan.md`). Verified against the 25 most recent CMake runs on every branch: all 21 that spawned the job reported `linux-dynamic-release`, zero reported `linux-release`. With `strict_required_status_checks_policy: true` the context stayed permanently "expected", so PRs could never satisfy required checks. Renamed to `(ubuntu-24.04, linux-dynamic-release)`.
 
-`169360` previously required 1 approval with `require_code_owner_review` and `require_last_push_approval`, which a solo maintainer could never satisfy on their own PR (the last pusher is always the author) — that was why promotions needed `--admin`. **Those `pull_request_review` requirements were removed from every ruleset on 2026-11-01** (verified via the rulesets API 2026-11-08: `pull_request_review` is null on `169324`/`169360`/`186765`), so the solo-maintainer `--admin` workaround is no longer needed for approvals; required status checks still gate merges normally.
+`169360` previously required 1 approval with `require_code_owner_review` and `require_last_push_approval`, which a solo maintainer could never satisfy on their own PR (the last pusher is always the author) — that was why promotions needed `--admin`. Those review requirements were removed from every ruleset on 2026-11-01. **They are back on all three rulesets** (verified via the rulesets API 2026-12-02: `186765` was last changed 2026-11-23, `169324` and `169360` on 2026-11-28): each carries a `pull_request` rule again.
 
-For docs- or workflow-YAML-only changes the C++ builds cannot detect a regression; `Analyze (actions)` is the applicable check for workflow edits. `gh pr merge --merge` is the pragmatic route in that case (add `--admin` only if genuinely blocked). Note `tag.gpgsign = true` locally and `required_signatures` is on every ruleset, so commits must be signed — and scripted `git tag` blocks on a passphrase prompt without a TTY (use `git update-ref refs/tags/...` for lightweight tags).
+| Ruleset | Approvals | Code-owner review | Also required |
+|---|---|---|---|
+| `169324` development | 1 | no | merge only; stale approvals dismissed on push; review threads resolved; the most recent push approved by someone other than the pusher |
+| `169360` main/release/staging/production | 1 | **yes** | same |
+| `186765` nam20485 | 0 | no | same. With the count at 0, the ruleset still requires approval of the most recent push by someone other than the pusher (`require_last_push_approval: true`), and the merge box asked for one on 2026-12-02: "At least 1 approving review is required by reviewers with write access" and "New changes require approval from someone other than the last pusher". Every PR merged into `nam20485` since the rule returned on 2026-11-23 has needed one approval from another account (#661, #660, #662) |
+
+In every case the approval must come from someone other than the last pusher, so the account that pushed cannot satisfy it; in practice the approval comes from `intelagentone`. The last-push rule means **every push resets it**: push first, then get the approval (an approval followed by a push is dismissed). **Never `--admin`** (user directive, November 2026). For `169360`, code-owner review on top of the non-pusher rule means a PR to those four branches cannot be pushed by `@nam20485`, the only owner in `.github/CODEOWNERS`: the author cannot approve their own PR, so no code-owner approval exists. Such a PR has to be pushed by another account (not yet exercised by a promotion since the rule returned).
+
+An approval from `intelagentone` can also arm auto-merge on the PR (`autoMergeRequest`, method merge — it was armed on #660 from 2026-11-23 until it was turned off on 2026-12-02). With auto-merge armed and required checks green, the approval merges the PR instantly. Check `autoMergeRequest` and run `gh pr merge <n> --disable-auto` before asking for an approval that must not merge yet.
+
+For docs- or workflow-YAML-only changes the C++ builds cannot detect a regression; `Analyze (actions)` is the applicable check for workflow edits. `gh pr merge --merge` is the pragmatic route in that case (never `--admin`: the approval described above is the route). Note `tag.gpgsign = true` locally and `required_signatures` is on every ruleset, so commits must be signed — and scripted `git tag` blocks on a passphrase prompt without a TTY (use `git update-ref refs/tags/...` for lightweight tags).
 
 
 
@@ -345,6 +355,17 @@ EXPECT_EQ(reassembledBytes, monolithicBytes);               // wire equivalence
 - Canonical incident #1 (why this rule exists): the "Verify NuGet Feed Credentials (Non-Windows)" CI step grepped `nuget.generated.config` for `ClearTextPassword`/`defaultPushSource` and passed on every run while every actual feed write had been failing for 9 months ("Account has reached its billing limit", surfaced only as a non-fatal nuget warning). The grep provided false confidence and hid the outage. Fixed in #618 (2026-11-08) with a real push-then-restore round-trip tripwire.
 - Canonical incident #2 (2026-11-20 purge): `IntegrationTests.cpp`, `PerformanceTests.cpp`, and `EnhancedTests.cpp` were DELETED entirely — every test simulated workflows, benchmarked the STL, or checked file existence while asserting nothing about OdbDesign. They inflated the test count and (via fixtures) coverage while providing ZERO assurance. **DO NOT RECREATE THEM. Real replacement suites are tracked in `docs/plan/test-coverage-and-evaluation-validation-plan/`.**
 
+### Registering New Test Files
+
+New test sources are **not** added to the `add_executable(OdbDesignTests …)` list in `OdbDesignTests/CMakeLists.txt`. Every workstream edits that list at once, so parallel branches conflicted in it on every base-merge. Each workstream registers its files in its own fragment instead, `OdbDesignTests/cmake/<workstream>.cmake`:
+
+```cmake
+target_sources(OdbDesignTests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/SomethingTests.cpp")
+```
+
+The hook at the end of `OdbDesignTests/CMakeLists.txt` includes every `cmake/*.cmake` file (a `CONFIGURE_DEPENDS` glob), so a new fragment is picked up on the next build with no other edit. `CMAKE_CURRENT_SOURCE_DIR` is still `OdbDesignTests/` inside a fragment (an `include()` does not change it). `set_source_files_properties(...)` for a fragment's files belongs in the same fragment. Since 2026-12-02 ([#662](https://github.com/nam20485/OdbDesign/pull/662)).
+
 ### Test Fixture Pattern
 
 ```cpp
@@ -384,6 +405,11 @@ ASSERT_NE(findIt, map.end());   // Fatal - must find element
 
 Test data is located via `ODB_TEST_DATA_DIR` environment variable.
 Test designs are in `.tgz` format (ODB++ archives).
+
+**MANDATORY: the shared test-data directory is read-only. Never hand `FileArchive` a path under `ODB_TEST_DATA_DIR`.** Parsing a design writes to disk: extraction unpacks the archive in place next to itself (`<dir>/<archive-stem>/`, overwrite-all — `Utils/ArchiveExtractor.cpp`), so a test that parses an archive straight out of the shared directory rewrites files that another test process may be reading at that moment, and the reader fails with `Parse error`. It only takes two processes loading the same design: `ctest -j`, the coverage lane (`scripts/coverage.sh` runs `-j "$(nproc)"`), or two sessions on one machine. Reproduced 2026-12-02: two such tests passed 6/6 serially and failed 4/12 as a pair; with a read-only copy of the data directory every unfixed test fails and every fixed one passes — that is the check to run when touching one. Every test that parses a real design uses an isolated copy:
+
+- `TEST_F(FileArchiveLoadFixture, …)`: `getIsolatedDesignPath("design.tgz")`.
+- anything else: `Fixtures/IsolatedDesignArchive.h` — `const auto pCopy = Odb::Test::Fixtures::IsolatedDesignArchive::TryCopy("design.tgz"); if (pCopy == nullptr) { GTEST_SKIP() << "design.tgz not available"; }` then `FileArchive archive(pCopy->path().string());`. The scratch directory goes away when `pCopy` leaves scope. The header includes nothing but standard headers, so `ParserOnlyHeaderTests.cpp` may use it too.
 
 ---
 

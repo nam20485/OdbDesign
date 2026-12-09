@@ -154,7 +154,7 @@ namespace Odb::Lib::FileModel::Design
 			const auto m = pi.toString();
 			logexception_msg(e, m);
 			attrListFile.close();
-			throw e;
+			throw;
 		}
 
 		return true;
