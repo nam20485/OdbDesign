@@ -288,7 +288,7 @@ namespace Odb::Lib::FileModel::Design
 			const auto m = pi.toString();
 			logexception_msg(e, m);
 			netlistFile.close();
-			throw e;
+			throw;
 		}
 
 		return true;

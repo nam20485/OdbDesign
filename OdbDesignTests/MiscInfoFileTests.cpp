@@ -287,8 +287,9 @@ TEST(MiscInfoFileTests, SaveThenReParse_DefaultMaxUidSentinel_MakesFileUnparseab
 	// DOCUMENTED DEFECT: Save writes "MAX_UID=<value>" verbatim; a parsed
 	// file without MAX_UID leaves the (unsigned)-1 sentinel, so the saved
 	// line is "MAX_UID=4294967295", which Parse reads with std::stoi --
-	// an int -- and throws std::out_of_range (sliced to std::exception by
-	// the generic handler). Save output must be re-readable by Parse.
+	// an int -- and throws std::out_of_range, which the generic handler
+	// rethrows as the original exception. Save output must be re-readable
+	// by Parse.
 	MiscInfoFile original; // never parsed: MAX_UID sentinel in effect
 	std::ostringstream saved;
 	ASSERT_TRUE(original.Save(saved));
@@ -301,7 +302,7 @@ TEST(MiscInfoFileTests, SaveThenReParse_DefaultMaxUidSentinel_MakesFileUnparseab
 	}
 
 	MiscInfoFile reparsed;
-	EXPECT_THROW(reparsed.Parse(dir2), std::exception);
+	EXPECT_THROW(reparsed.Parse(dir2), std::out_of_range);
 }
 
 TEST(MiscInfoFileTests, SaveThenReParse_TimestampsDoNotRoundTrip)
@@ -343,8 +344,9 @@ TEST(MiscInfoFileTests, Parse_MissingInfoFile_ThrowsInvalidOdbError)
 	const auto dir = fs::temp_directory_path() / "odbdesign_miscinfo_tests" / "empty_dir";
 	fs::create_directories(dir);
 
-	// MiscInfoFile re-throws the concrete invalid_odb_error (its catch
-	// clause matches the concrete type, unlike FeaturesFile/EdaDataFile)
+	// MiscInfoFile re-throws the concrete invalid_odb_error: its catch clause
+	// for that type passes it on, and so does the generic clause that
+	// FeaturesFile/EdaDataFile rely on for it
 	MiscInfoFile info;
 	EXPECT_THROW(info.Parse(dir), Odb::Lib::FileModel::invalid_odb_error);
 }
