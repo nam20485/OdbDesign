@@ -39,6 +39,7 @@
 #include <fstream>
 #include <limits>
 #include <map>
+#include <stdexcept>
 #include <string>
 #include <typeinfo>
 #include <vector>
@@ -784,14 +785,14 @@ TEST(EdaDataFileTests, Parse_PackageWithNonNumericBounds_ThrowsException)
 	EXPECT_THROW(edaStreamPath.Parse(dirStreamPath), Odb::Lib::FileModel::parse_error);
 
 	// ...while ymax is read with std::stof on the pre-';' token, so a
-	// non-numeric ymax surfaces as std::exception via the generic catch
-	// clause ('throw e' slices the concrete type)
+	// non-numeric ymax surfaces as std::invalid_argument: the generic catch
+	// clause rethrows the exception it caught, as the type it is
 	const auto dirStofPath = writeEdaData(
 		"UNITS=MM\n"
 		"PKG p 0.1 0 0 1 abc\n", "pkg_bad_bounds_stof");
 
 	EdaDataFile edaStofPath;
-	EXPECT_THROW(edaStofPath.Parse(dirStofPath), std::exception);
+	EXPECT_THROW(edaStofPath.Parse(dirStofPath), std::invalid_argument);
 }
 
 TEST(EdaDataFileTests, Parse_OrphanOutlineRecords_ThrowParseError)
@@ -864,31 +865,26 @@ TEST(EdaDataFileTests, Parse_CommentsAndBlankLines_Skipped)
 	EXPECT_EQ(eda.GetNetRecords().at(0)->name, "real");
 }
 
-TEST(EdaDataFileTests, Parse_MissingDataFile_ThrowsSlicedStdException)
+TEST(EdaDataFileTests, Parse_MissingDataFile_ThrowsInvalidOdbErrorNamingIt)
 {
-	const auto dir = fs::temp_directory_path() / "odbdesign_edadata_tests" / "empty_dir";
-	fs::create_directories(dir);
+		// the parser throws invalid_odb_error ("eda/data file does not",
+		// exist"), and its catch-all handler rethrows the ORIGINAL exception,
+		// so the concrete type and the diagnostic reach the caller.
+		const auto dir = fs::temp_directory_path() / "odbdesign_edadata_tests" / "empty_dir";
+		fs::create_directories(dir);
 
-	// the parser throws invalid_odb_error ("eda/data file does not
-	// exist"), but the generic `catch (std::exception&) { ...; throw e; }`
-	// handler slices it to a bare std::exception -- the concrete type and
-	// type is lost (and with libstdc++ the message too; MSVC keeps what()).
-	// Pinned on the dynamic type, so it flips as soon as
-	// the concrete exception gets through unsliced.
-	EdaDataFile eda;
-	try
-	{
-		eda.Parse(dir);
-		FAIL() << "Parse was expected to throw";
-	}
-	catch (const Odb::Lib::FileModel::invalid_odb_error&)
-	{
-		FAIL() << "invalid_odb_error reached the caller unsliced: update this pin";
-	}
-	catch (const std::exception& e)
-	{
-		EXPECT_EQ(typeid(e), typeid(std::exception));
-	}
+		EdaDataFile eda;
+
+		try
+		{
+			eda.Parse(dir);
+			FAIL() << "Parse was expected to throw";
+		}
+		catch (const Odb::Lib::FileModel::invalid_odb_error& e)
+		{
+			EXPECT_NE(std::string(e.what()).find("eda/data file does not exist"), std::string::npos)
+				<< "what(): " << e.what();
+		}
 }
 
 TEST(EdaDataFileTests, Parse_NameLookupMaps_EmptyByContract)
