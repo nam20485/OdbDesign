@@ -76,3 +76,4 @@ docs/plan/commercialization/
 
 # Release-readiness checker evidence + reports (release_readiness.py working area, never commit)
 release-readiness/
+server.pid

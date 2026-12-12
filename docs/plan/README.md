@@ -30,6 +30,9 @@ decision records that govern it. Finished work lives in
 ### Client unification
 * [`client-unification-analysis.md`](client-unification-analysis.md) — adopted 2026-11-08, amended 2026-12-01 (§10.1–10.8, confirmed by the user) and 2026-12-08 (§10.9, an implementation record): phased shared-library extraction toward `odbdesign-model-lib` (Option 2) — protos + codegen, a .NET client, and the Phase 3 C++ shared library; no server code moves. **Phase 0 (the drift tripwire) is in review since 2026-12-08: [info client PR #31](https://github.com/nam20485/Odbdesign-info-client-india79-b/pull/31) and [3D client PR #69](https://github.com/intel-agency/odbdesign-3d-client-prototype/pull/69). Phases 1–4 are not started.**
 
+### C++ protobuf-model shared library
+* [`cpp-model-shared-library-plan.md`](cpp-model-shared-library-plan.md) — **proposed 2026-12-08, awaiting feedback**; implementation plan for the C++ half of `odbdesign-model-lib` (Phase 3): what moves, the `Utils` seam, the JSON and stream interface, vcpkg packaging, and ten decisions (D0–D9). Nothing executed.
+
 ### Commercialization
 * `commercialization/` — *kept as local working copies only (gitignored); not part of the public plan index.*
 

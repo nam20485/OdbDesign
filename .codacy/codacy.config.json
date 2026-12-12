@@ -1,0 +1,3254 @@
+{
+  "version": 1,
+  "metadata": {
+    "source": "auto",
+    "provider": null,
+    "organization": null,
+    "repositoryId": null,
+    "repositoryName": null,
+    "createdAt": "2026-11-23T13:15:14.370Z",
+    "updatedAt": "2026-11-23T13:15:14.370Z",
+    "languages": [
+      "C",
+      "CPP",
+      "CSS",
+      "Dockerfile",
+      "HTML",
+      "JSON",
+      "Javascript",
+      "Markdown",
+      "Powershell",
+      "Python",
+      "SASS",
+      "Shell",
+      "YAML"
+    ]
+  },
+  "tools": [
+    {
+      "toolId": "jackson",
+      "patterns": [
+        {
+          "patternId": "jackson_duplicate-keys"
+        },
+        {
+          "patternId": "jackson_parse-error"
+        }
+      ]
+    },
+    {
+      "toolId": "shellcheck",
+      "patterns": [
+        {
+          "patternId": "shellcheck_SC2001"
+        },
+        {
+          "patternId": "shellcheck_SC2002"
+        },
+        {
+          "patternId": "shellcheck_SC2003"
+        },
+        {
+          "patternId": "shellcheck_SC2004"
+        },
+        {
+          "patternId": "shellcheck_SC2006"
+        },
+        {
+          "patternId": "shellcheck_SC2015"
+        },
+        {
+          "patternId": "shellcheck_SC2016"
+        },
+        {
+          "patternId": "shellcheck_SC2020"
+        },
+        {
+          "patternId": "shellcheck_SC2022"
+        },
+        {
+          "patternId": "shellcheck_SC2024"
+        },
+        {
+          "patternId": "shellcheck_SC2025"
+        },
+        {
+          "patternId": "shellcheck_SC2026"
+        },
+        {
+          "patternId": "shellcheck_SC2027"
+        },
+        {
+          "patternId": "shellcheck_SC2028"
+        },
+        {
+          "patternId": "shellcheck_SC2029"
+        },
+        {
+          "patternId": "shellcheck_SC2031"
+        },
+        {
+          "patternId": "shellcheck_SC2033"
+        },
+        {
+          "patternId": "shellcheck_SC2034"
+        },
+        {
+          "patternId": "shellcheck_SC2035"
+        },
+        {
+          "patternId": "shellcheck_SC2036"
+        },
+        {
+          "patternId": "shellcheck_SC2086"
+        },
+        {
+          "patternId": "shellcheck_SC2148"
+        }
+      ]
+    },
+    {
+      "toolId": "Hadolint",
+      "patterns": [
+        {
+          "patternId": "Hadolint_DL3000"
+        },
+        {
+          "patternId": "Hadolint_DL3001"
+        },
+        {
+          "patternId": "Hadolint_DL3002"
+        },
+        {
+          "patternId": "Hadolint_DL3003"
+        },
+        {
+          "patternId": "Hadolint_DL3004"
+        },
+        {
+          "patternId": "Hadolint_DL3006"
+        },
+        {
+          "patternId": "Hadolint_DL3007"
+        },
+        {
+          "patternId": "Hadolint_DL3008"
+        },
+        {
+          "patternId": "Hadolint_DL3009"
+        },
+        {
+          "patternId": "Hadolint_DL3010"
+        },
+        {
+          "patternId": "Hadolint_DL3011"
+        },
+        {
+          "patternId": "Hadolint_DL3012"
+        },
+        {
+          "patternId": "Hadolint_DL3013"
+        },
+        {
+          "patternId": "Hadolint_DL3014"
+        },
+        {
+          "patternId": "Hadolint_DL3015"
+        },
+        {
+          "patternId": "Hadolint_DL3020"
+        },
+        {
+          "patternId": "Hadolint_DL3021"
+        },
+        {
+          "patternId": "Hadolint_DL3022"
+        },
+        {
+          "patternId": "Hadolint_DL3023"
+        },
+        {
+          "patternId": "Hadolint_DL3024"
+        },
+        {
+          "patternId": "Hadolint_DL4000"
+        },
+        {
+          "patternId": "Hadolint_DL4001"
+        },
+        {
+          "patternId": "Hadolint_DL4003"
+        },
+        {
+          "patternId": "Hadolint_DL4004"
+        },
+        {
+          "patternId": "Hadolint_DL4005"
+        },
+        {
+          "patternId": "Hadolint_SC1000"
+        },
+        {
+          "patternId": "Hadolint_SC1001"
+        },
+        {
+          "patternId": "Hadolint_SC1007"
+        },
+        {
+          "patternId": "Hadolint_SC1010"
+        },
+        {
+          "patternId": "Hadolint_SC1018"
+        },
+        {
+          "patternId": "Hadolint_SC1035"
+        },
+        {
+          "patternId": "Hadolint_SC1045"
+        },
+        {
+          "patternId": "Hadolint_SC1065"
+        },
+        {
+          "patternId": "Hadolint_SC1066"
+        },
+        {
+          "patternId": "Hadolint_SC1068"
+        },
+        {
+          "patternId": "Hadolint_SC1077"
+        },
+        {
+          "patternId": "Hadolint_SC1078"
+        },
+        {
+          "patternId": "Hadolint_SC1079"
+        },
+        {
+          "patternId": "Hadolint_SC1081"
+        },
+        {
+          "patternId": "Hadolint_SC1083"
+        },
+        {
+          "patternId": "Hadolint_SC1086"
+        },
+        {
+          "patternId": "Hadolint_SC1087"
+        },
+        {
+          "patternId": "Hadolint_SC1095"
+        },
+        {
+          "patternId": "Hadolint_SC1097"
+        },
+        {
+          "patternId": "Hadolint_SC1098"
+        },
+        {
+          "patternId": "Hadolint_SC2002"
+        },
+        {
+          "patternId": "Hadolint_SC2015"
+        },
+        {
+          "patternId": "Hadolint_SC2026"
+        },
+        {
+          "patternId": "Hadolint_SC2028"
+        },
+        {
+          "patternId": "Hadolint_SC2035"
+        },
+        {
+          "patternId": "Hadolint_SC2046"
+        },
+        {
+          "patternId": "Hadolint_SC2086"
+        },
+        {
+          "patternId": "Hadolint_SC2140"
+        },
+        {
+          "patternId": "Hadolint_SC2154"
+        },
+        {
+          "patternId": "Hadolint_SC2164"
+        }
+      ]
+    },
+    {
+      "toolId": "Ruff",
+      "patterns": [
+        {
+          "patternId": "Ruff_B002_unary-prefix-increment-decrement"
+        },
+        {
+          "patternId": "Ruff_B003_assignment-to-os-environ"
+        },
+        {
+          "patternId": "Ruff_B004_unreliable-callable-check"
+        },
+        {
+          "patternId": "Ruff_B005_strip-with-multi-characters"
+        },
+        {
+          "patternId": "Ruff_B006_mutable-argument-default"
+        },
+        {
+          "patternId": "Ruff_B007_unused-loop-control-variable"
+        },
+        {
+          "patternId": "Ruff_B008_function-call-in-default-argument"
+        },
+        {
+          "patternId": "Ruff_B009_get-attr-with-constant"
+        },
+        {
+          "patternId": "Ruff_B010_set-attr-with-constant"
+        },
+        {
+          "patternId": "Ruff_B011_assert-false"
+        },
+        {
+          "patternId": "Ruff_B012_jump-statement-in-finally"
+        },
+        {
+          "patternId": "Ruff_B014_duplicate-handler-exception"
+        },
+        {
+          "patternId": "Ruff_B015_useless-comparison"
+        },
+        {
+          "patternId": "Ruff_B016_raise-literal"
+        },
+        {
+          "patternId": "Ruff_B017_assert-raises-exception"
+        },
+        {
+          "patternId": "Ruff_B018_useless-expression"
+        },
+        {
+          "patternId": "Ruff_B019_cached-instance-method"
+        },
+        {
+          "patternId": "Ruff_B020_loop-variable-overrides-iterator"
+        },
+        {
+          "patternId": "Ruff_B021_f-string-docstring"
+        },
+        {
+          "patternId": "Ruff_B022_useless-contextlib-suppress"
+        },
+        {
+          "patternId": "Ruff_B023_function-uses-loop-variable"
+        },
+        {
+          "patternId": "Ruff_B024_abstract-base-class-without-abstract-method"
+        },
+        {
+          "patternId": "Ruff_B025_duplicate-try-block-exception"
+        },
+        {
+          "patternId": "Ruff_B026_star-arg-unpacking-after-keyword-arg"
+        },
+        {
+          "patternId": "Ruff_B027_empty-method-without-abstract-decorator"
+        },
+        {
+          "patternId": "Ruff_B028_no-explicit-stacklevel"
+        },
+        {
+          "patternId": "Ruff_B029_except-with-empty-tuple"
+        },
+        {
+          "patternId": "Ruff_B030_except-with-non-exception-classes"
+        },
+        {
+          "patternId": "Ruff_B031_reuse-of-groupby-generator"
+        },
+        {
+          "patternId": "Ruff_B032_unintentional-type-annotation"
+        },
+        {
+          "patternId": "Ruff_B033_duplicate-value"
+        },
+        {
+          "patternId": "Ruff_B034_re-sub-positional-args"
+        },
+        {
+          "patternId": "Ruff_B035_static-key-dict-comprehension"
+        },
+        {
+          "patternId": "Ruff_B039_mutable-contextvar-default"
+        },
+        {
+          "patternId": "Ruff_B904_raise-without-from-inside-except"
+        },
+        {
+          "patternId": "Ruff_B905_zip-without-explicit-strict"
+        },
+        {
+          "patternId": "Ruff_B911_batched-without-explicit-strict"
+        },
+        {
+          "patternId": "Ruff_C901_complex-structure"
+        },
+        {
+          "patternId": "Ruff_E721_type-comparison"
+        },
+        {
+          "patternId": "Ruff_E722_bare-except"
+        },
+        {
+          "patternId": "Ruff_E731_lambda-assignment"
+        },
+        {
+          "patternId": "Ruff_E902_io-error"
+        },
+        {
+          "patternId": "Ruff_FA100_future-rewritable-type-annotation"
+        },
+        {
+          "patternId": "Ruff_FA102_future-required-type-annotation"
+        },
+        {
+          "patternId": "Ruff_S101_assert"
+        },
+        {
+          "patternId": "Ruff_S102_exec-builtin"
+        },
+        {
+          "patternId": "Ruff_S103_bad-file-permissions"
+        },
+        {
+          "patternId": "Ruff_S104_hardcoded-bind-all-interfaces"
+        },
+        {
+          "patternId": "Ruff_S105_hardcoded-password-string"
+        },
+        {
+          "patternId": "Ruff_S106_hardcoded-password-func-arg"
+        },
+        {
+          "patternId": "Ruff_S107_hardcoded-password-default"
+        },
+        {
+          "patternId": "Ruff_S108_hardcoded-temp-file"
+        },
+        {
+          "patternId": "Ruff_S110_try-except-pass"
+        },
+        {
+          "patternId": "Ruff_S112_try-except-continue"
+        },
+        {
+          "patternId": "Ruff_S113_request-without-timeout"
+        },
+        {
+          "patternId": "Ruff_S201_flask-debug-true"
+        },
+        {
+          "patternId": "Ruff_S202_tarfile-unsafe-members"
+        },
+        {
+          "patternId": "Ruff_S301_suspicious-pickle-usage"
+        },
+        {
+          "patternId": "Ruff_S302_suspicious-marshal-usage"
+        },
+        {
+          "patternId": "Ruff_S303_suspicious-insecure-hash-usage"
+        },
+        {
+          "patternId": "Ruff_S304_suspicious-insecure-cipher-usage"
+        },
+        {
+          "patternId": "Ruff_S305_suspicious-insecure-cipher-mode-usage"
+        },
+        {
+          "patternId": "Ruff_S306_suspicious-mktemp-usage"
+        },
+        {
+          "patternId": "Ruff_S307_suspicious-eval-usage"
+        },
+        {
+          "patternId": "Ruff_S308_suspicious-mark-safe-usage"
+        },
+        {
+          "patternId": "Ruff_S310_suspicious-url-open-usage"
+        },
+        {
+          "patternId": "Ruff_S311_suspicious-non-cryptographic-random-usage"
+        },
+        {
+          "patternId": "Ruff_S312_suspicious-telnet-usage"
+        },
+        {
+          "patternId": "Ruff_S313_suspicious-xmlc-element-tree-usage"
+        },
+        {
+          "patternId": "Ruff_S314_suspicious-xml-element-tree-usage"
+        },
+        {
+          "patternId": "Ruff_S315_suspicious-xml-expat-reader-usage"
+        },
+        {
+          "patternId": "Ruff_S316_suspicious-xml-expat-builder-usage"
+        },
+        {
+          "patternId": "Ruff_S317_suspicious-xml-sax-usage"
+        },
+        {
+          "patternId": "Ruff_S318_suspicious-xml-mini-dom-usage"
+        },
+        {
+          "patternId": "Ruff_S319_suspicious-xml-pull-dom-usage"
+        },
+        {
+          "patternId": "Ruff_S321_suspicious-ftp-lib-usage"
+        },
+        {
+          "patternId": "Ruff_S323_suspicious-unverified-context-usage"
+        },
+        {
+          "patternId": "Ruff_S324_hashlib-insecure-hash-function"
+        },
+        {
+          "patternId": "Ruff_S501_request-with-no-cert-validation"
+        },
+        {
+          "patternId": "Ruff_S502_ssl-insecure-version"
+        },
+        {
+          "patternId": "Ruff_S503_ssl-with-bad-defaults"
+        },
+        {
+          "patternId": "Ruff_S504_ssl-with-no-version"
+        },
+        {
+          "patternId": "Ruff_S505_weak-cryptographic-key"
+        },
+        {
+          "patternId": "Ruff_S506_unsafe-yaml-load"
+        },
+        {
+          "patternId": "Ruff_S507_ssh-no-host-key-verification"
+        },
+        {
+          "patternId": "Ruff_S508_snmp-insecure-version"
+        },
+        {
+          "patternId": "Ruff_S509_snmp-weak-cryptography"
+        },
+        {
+          "patternId": "Ruff_S601_paramiko-call"
+        },
+        {
+          "patternId": "Ruff_S602_subprocess-popen-with-shell-equals-true"
+        },
+        {
+          "patternId": "Ruff_S603_subprocess-without-shell-equals-true"
+        },
+        {
+          "patternId": "Ruff_S604_call-with-shell-equals-true"
+        },
+        {
+          "patternId": "Ruff_S605_start-process-with-a-shell"
+        },
+        {
+          "patternId": "Ruff_S606_start-process-with-no-shell"
+        },
+        {
+          "patternId": "Ruff_S607_start-process-with-partial-path"
+        },
+        {
+          "patternId": "Ruff_S608_hardcoded-sql-expression"
+        },
+        {
+          "patternId": "Ruff_S609_unix-command-wildcard-injection"
+        },
+        {
+          "patternId": "Ruff_S610_django-extra"
+        },
+        {
+          "patternId": "Ruff_S611_django-raw-sql"
+        },
+        {
+          "patternId": "Ruff_S612_logging-config-insecure-listen"
+        },
+        {
+          "patternId": "Ruff_S701_jinja2-autoescape-false"
+        },
+        {
+          "patternId": "Ruff_S702_mako-templates"
+        },
+        {
+          "patternId": "Ruff_W605_invalid-escape-sequence"
+        }
+      ]
+    },
+    {
+      "toolId": "cppcheck",
+      "patterns": [
+        {
+          "patternId": "cppcheck_arithOperationsOnVoidPointer"
+        },
+        {
+          "patternId": "cppcheck_arrayIndexOutOfBounds"
+        },
+        {
+          "patternId": "cppcheck_arrayIndexOutOfBoundsCond"
+        },
+        {
+          "patternId": "cppcheck_arrayIndexThenCheck"
+        },
+        {
+          "patternId": "cppcheck_assertWithSideEffect"
+        },
+        {
+          "patternId": "cppcheck_assignBoolToPointer"
+        },
+        {
+          "patternId": "cppcheck_assignIfError"
+        },
+        {
+          "patternId": "cppcheck_AssignmentAddressToInteger"
+        },
+        {
+          "patternId": "cppcheck_assignmentInAssert"
+        },
+        {
+          "patternId": "cppcheck_AssignmentIntegerToAddress"
+        },
+        {
+          "patternId": "cppcheck_autoVariables"
+        },
+        {
+          "patternId": "cppcheck_autovarInvalidDeallocation"
+        },
+        {
+          "patternId": "cppcheck_badBitmaskCheck"
+        },
+        {
+          "patternId": "cppcheck_bufferAccessOutOfBounds"
+        },
+        {
+          "patternId": "cppcheck_CastAddressToIntegerAtReturn"
+        },
+        {
+          "patternId": "cppcheck_CastIntegerToAddressAtReturn"
+        },
+        {
+          "patternId": "cppcheck_catchExceptionByValue"
+        },
+        {
+          "patternId": "cppcheck_charBitOp"
+        },
+        {
+          "patternId": "cppcheck_charLiteralWithCharPtrCompare"
+        },
+        {
+          "patternId": "cppcheck_checkCastIntToCharAndBack"
+        },
+        {
+          "patternId": "cppcheck_clarifyStatement"
+        },
+        {
+          "patternId": "cppcheck_commaSeparatedReturn"
+        },
+        {
+          "patternId": "cppcheck_compareBoolExpressionWithInt"
+        },
+        {
+          "patternId": "cppcheck_comparisonError"
+        },
+        {
+          "patternId": "cppcheck_comparisonFunctionIsAlwaysTrueOrFalse"
+        },
+        {
+          "patternId": "cppcheck_comparisonOfBoolWithBoolError"
+        },
+        {
+          "patternId": "cppcheck_comparisonOfFuncReturningBoolError"
+        },
+        {
+          "patternId": "cppcheck_comparisonOfTwoFuncsReturningBoolError"
+        },
+        {
+          "patternId": "cppcheck_copyCtorPointerCopying"
+        },
+        {
+          "patternId": "cppcheck_coutCerrMisusage"
+        },
+        {
+          "patternId": "cppcheck_cstyleCast"
+        },
+        {
+          "patternId": "cppcheck_deallocret"
+        },
+        {
+          "patternId": "cppcheck_deallocuse"
+        },
+        {
+          "patternId": "cppcheck_derefInvalidIterator"
+        },
+        {
+          "patternId": "cppcheck_doubleFree"
+        },
+        {
+          "patternId": "cppcheck_duplicateBreak"
+        },
+        {
+          "patternId": "cppcheck_duplicateExpression"
+        },
+        {
+          "patternId": "cppcheck_duplInheritedMember"
+        },
+        {
+          "patternId": "cppcheck_eraseDereference"
+        },
+        {
+          "patternId": "cppcheck_exceptDeallocThrow"
+        },
+        {
+          "patternId": "cppcheck_exceptRethrowCopy"
+        },
+        {
+          "patternId": "cppcheck_exceptThrowInDestructor"
+        },
+        {
+          "patternId": "cppcheck_fflushOnInputStream"
+        },
+        {
+          "patternId": "cppcheck_ignoredReturnValue"
+        },
+        {
+          "patternId": "cppcheck_incorrectLogicOperator"
+        },
+        {
+          "patternId": "cppcheck_incorrectStringBooleanError"
+        },
+        {
+          "patternId": "cppcheck_incorrectStringCompare"
+        },
+        {
+          "patternId": "cppcheck_integerOverflow"
+        },
+        {
+          "patternId": "cppcheck_invalidFunctionArg"
+        },
+        {
+          "patternId": "cppcheck_invalidFunctionArgBool"
+        },
+        {
+          "patternId": "cppcheck_invalidIterator1"
+        },
+        {
+          "patternId": "cppcheck_invalidLengthModifierError"
+        },
+        {
+          "patternId": "cppcheck_invalidPointerCast"
+        },
+        {
+          "patternId": "cppcheck_invalidPrintfArgType_float"
+        },
+        {
+          "patternId": "cppcheck_invalidPrintfArgType_n"
+        },
+        {
+          "patternId": "cppcheck_invalidPrintfArgType_p"
+        },
+        {
+          "patternId": "cppcheck_invalidPrintfArgType_s"
+        },
+        {
+          "patternId": "cppcheck_invalidPrintfArgType_sint"
+        },
+        {
+          "patternId": "cppcheck_invalidPrintfArgType_uint"
+        },
+        {
+          "patternId": "cppcheck_invalidscanf"
+        },
+        {
+          "patternId": "cppcheck_invalidScanfArgType_float"
+        },
+        {
+          "patternId": "cppcheck_invalidScanfArgType_int"
+        },
+        {
+          "patternId": "cppcheck_invalidScanfArgType_s"
+        },
+        {
+          "patternId": "cppcheck_invalidScanfFormatWidth"
+        },
+        {
+          "patternId": "cppcheck_IOWithoutPositioning"
+        },
+        {
+          "patternId": "cppcheck_knownConditionTrueFalse"
+        },
+        {
+          "patternId": "cppcheck_leakNoVarFunctionCall"
+        },
+        {
+          "patternId": "cppcheck_leakReturnValNotUsed"
+        },
+        {
+          "patternId": "cppcheck_literalWithCharPtrCompare"
+        },
+        {
+          "patternId": "cppcheck_mallocOnClassError"
+        },
+        {
+          "patternId": "cppcheck_mallocOnClassWarning"
+        },
+        {
+          "patternId": "cppcheck_memleak"
+        },
+        {
+          "patternId": "cppcheck_memleakOnRealloc"
+        },
+        {
+          "patternId": "cppcheck_memsetClass"
+        },
+        {
+          "patternId": "cppcheck_memsetClassFloat"
+        },
+        {
+          "patternId": "cppcheck_memsetClassReference"
+        },
+        {
+          "patternId": "cppcheck_memsetFloat"
+        },
+        {
+          "patternId": "cppcheck_memsetValueOutOfRange"
+        },
+        {
+          "patternId": "cppcheck_memsetZeroBytes"
+        },
+        {
+          "patternId": "cppcheck_mismatchAllocDealloc"
+        },
+        {
+          "patternId": "cppcheck_mismatchingBitAnd"
+        },
+        {
+          "patternId": "cppcheck_mismatchingContainers"
+        },
+        {
+          "patternId": "cppcheck_missingInclude"
+        },
+        {
+          "patternId": "cppcheck_missingIncludeSystem"
+        },
+        {
+          "patternId": "cppcheck_moduloAlwaysTrueFalse"
+        },
+        {
+          "patternId": "cppcheck_multiCondition"
+        },
+        {
+          "patternId": "cppcheck_nanInArithmeticExpression"
+        },
+        {
+          "patternId": "cppcheck_negativeIndex"
+        },
+        {
+          "patternId": "cppcheck_noConstructor"
+        },
+        {
+          "patternId": "cppcheck_noCopyConstructor"
+        },
+        {
+          "patternId": "cppcheck_noExplicitConstructor"
+        },
+        {
+          "patternId": "cppcheck_nullPointer"
+        },
+        {
+          "patternId": "cppcheck_nullPointerDefaultArg"
+        },
+        {
+          "patternId": "cppcheck_nullPointerRedundantCheck"
+        },
+        {
+          "patternId": "cppcheck_operatorEqMissingReturnStatement"
+        },
+        {
+          "patternId": "cppcheck_operatorEqRetRefThis"
+        },
+        {
+          "patternId": "cppcheck_operatorEqShouldBeLeftUnimplemented"
+        },
+        {
+          "patternId": "cppcheck_operatorEqToSelf"
+        },
+        {
+          "patternId": "cppcheck_operatorEqVarError"
+        },
+        {
+          "patternId": "cppcheck_oppositeInnerCondition"
+        },
+        {
+          "patternId": "cppcheck_passedByValue"
+        },
+        {
+          "patternId": "cppcheck_pointerArithBool"
+        },
+        {
+          "patternId": "cppcheck_pointerLessThanZero"
+        },
+        {
+          "patternId": "cppcheck_pointerOutOfBounds"
+        },
+        {
+          "patternId": "cppcheck_pointerPositive"
+        },
+        {
+          "patternId": "cppcheck_pointerSize"
+        },
+        {
+          "patternId": "cppcheck_postfixOperator"
+        },
+        {
+          "patternId": "cppcheck_preprocessorErrorDirective"
+        },
+        {
+          "patternId": "cppcheck_publicAllocationError"
+        },
+        {
+          "patternId": "cppcheck_raceAfterInterlockedDecrement"
+        },
+        {
+          "patternId": "cppcheck_readWriteOnlyFile"
+        },
+        {
+          "patternId": "cppcheck_redundantAssignInSwitch"
+        },
+        {
+          "patternId": "cppcheck_redundantAssignment"
+        },
+        {
+          "patternId": "cppcheck_redundantCopy"
+        },
+        {
+          "patternId": "cppcheck_redundantIfRemove"
+        },
+        {
+          "patternId": "cppcheck_redundantPointerOp"
+        },
+        {
+          "patternId": "cppcheck_resourceLeak"
+        },
+        {
+          "patternId": "cppcheck_returnReference"
+        },
+        {
+          "patternId": "cppcheck_returnTempReference"
+        },
+        {
+          "patternId": "cppcheck_seekOnAppendedFile"
+        },
+        {
+          "patternId": "cppcheck_selfInitialization"
+        },
+        {
+          "patternId": "cppcheck_shiftNegative"
+        },
+        {
+          "patternId": "cppcheck_shiftTooManyBits"
+        },
+        {
+          "patternId": "cppcheck_signConversion"
+        },
+        {
+          "patternId": "cppcheck_sizeofCalculation"
+        },
+        {
+          "patternId": "cppcheck_sizeofDereferencedVoidPointer"
+        },
+        {
+          "patternId": "cppcheck_sizeofDivisionMemfunc"
+        },
+        {
+          "patternId": "cppcheck_sizeofsizeof"
+        },
+        {
+          "patternId": "cppcheck_sizeofVoid"
+        },
+        {
+          "patternId": "cppcheck_sizeofwithnumericparameter"
+        },
+        {
+          "patternId": "cppcheck_sizeofwithsilentarraypointer"
+        },
+        {
+          "patternId": "cppcheck_sprintfOverlappingData"
+        },
+        {
+          "patternId": "cppcheck_staticStringCompare"
+        },
+        {
+          "patternId": "cppcheck_stlBoundaries"
+        },
+        {
+          "patternId": "cppcheck_stlcstr"
+        },
+        {
+          "patternId": "cppcheck_stlcstrParam"
+        },
+        {
+          "patternId": "cppcheck_stlcstrReturn"
+        },
+        {
+          "patternId": "cppcheck_stlIfFind"
+        },
+        {
+          "patternId": "cppcheck_stlIfStrFind"
+        },
+        {
+          "patternId": "cppcheck_StlMissingComparison"
+        },
+        {
+          "patternId": "cppcheck_stlOutOfBounds"
+        },
+        {
+          "patternId": "cppcheck_stlSize"
+        },
+        {
+          "patternId": "cppcheck_stringCompare"
+        },
+        {
+          "patternId": "cppcheck_stringLiteralWrite"
+        },
+        {
+          "patternId": "cppcheck_strPlusChar"
+        },
+        {
+          "patternId": "cppcheck_thisSubtraction"
+        },
+        {
+          "patternId": "cppcheck_throwInNoexceptFunction"
+        },
+        {
+          "patternId": "cppcheck_toomanyconfigs"
+        },
+        {
+          "patternId": "cppcheck_truncLongCastAssignment"
+        },
+        {
+          "patternId": "cppcheck_truncLongCastReturn"
+        },
+        {
+          "patternId": "cppcheck_unassignedVariable"
+        },
+        {
+          "patternId": "cppcheck_uninitdata"
+        },
+        {
+          "patternId": "cppcheck_uninitMemberVar"
+        },
+        {
+          "patternId": "cppcheck_uninitStructMember"
+        },
+        {
+          "patternId": "cppcheck_uninitvar"
+        },
+        {
+          "patternId": "cppcheck_unpreciseMathCall"
+        },
+        {
+          "patternId": "cppcheck_unreachableCode"
+        },
+        {
+          "patternId": "cppcheck_unreadVariable"
+        },
+        {
+          "patternId": "cppcheck_unsafeClassCanLeak"
+        },
+        {
+          "patternId": "cppcheck_unsignedLessThanZero"
+        },
+        {
+          "patternId": "cppcheck_unsignedPositive"
+        },
+        {
+          "patternId": "cppcheck_unusedAllocatedMemory"
+        },
+        {
+          "patternId": "cppcheck_unusedLabel"
+        },
+        {
+          "patternId": "cppcheck_unusedScopedObject"
+        },
+        {
+          "patternId": "cppcheck_unusedStructMember"
+        },
+        {
+          "patternId": "cppcheck_useClosedFile"
+        },
+        {
+          "patternId": "cppcheck_useInitializationList"
+        },
+        {
+          "patternId": "cppcheck_uselessAssignmentArg"
+        },
+        {
+          "patternId": "cppcheck_uselessAssignmentPtrArg"
+        },
+        {
+          "patternId": "cppcheck_uselessCallsCompare"
+        },
+        {
+          "patternId": "cppcheck_uselessCallsEmpty"
+        },
+        {
+          "patternId": "cppcheck_uselessCallsRemove"
+        },
+        {
+          "patternId": "cppcheck_uselessCallsSubstr"
+        },
+        {
+          "patternId": "cppcheck_uselessCallsSwap"
+        },
+        {
+          "patternId": "cppcheck_va_end_missing"
+        },
+        {
+          "patternId": "cppcheck_va_list_usedBeforeStarted"
+        },
+        {
+          "patternId": "cppcheck_varFuncNullUB"
+        },
+        {
+          "patternId": "cppcheck_variableScope"
+        },
+        {
+          "patternId": "cppcheck_va_start_referencePassed"
+        },
+        {
+          "patternId": "cppcheck_va_start_subsequentCalls"
+        },
+        {
+          "patternId": "cppcheck_va_start_wrongParameter"
+        },
+        {
+          "patternId": "cppcheck_virtualDestructor"
+        },
+        {
+          "patternId": "cppcheck_writeReadOnlyFile"
+        },
+        {
+          "patternId": "cppcheck_wrongmathcall"
+        },
+        {
+          "patternId": "cppcheck_wrongPrintfScanfArgNum"
+        },
+        {
+          "patternId": "cppcheck_wrongPrintfScanfParameterPositionError"
+        },
+        {
+          "patternId": "cppcheck_zerodiv"
+        },
+        {
+          "patternId": "cppcheck_zerodivcond"
+        }
+      ]
+    },
+    {
+      "toolId": "Trivy",
+      "patterns": [
+        {
+          "patternId": "Trivy_malicious_packages"
+        },
+        {
+          "patternId": "Trivy_secret"
+        },
+        {
+          "patternId": "Trivy_vulnerability_critical"
+        },
+        {
+          "patternId": "Trivy_vulnerability_high"
+        },
+        {
+          "patternId": "Trivy_vulnerability_medium"
+        },
+        {
+          "patternId": "Trivy_vulnerability_minor"
+        }
+      ]
+    },
+    {
+      "toolId": "Semgrep",
+      "patterns": [
+        {
+          "patternId": "Semgrep_bash.curl.security.curl-eval.curl-eval"
+        },
+        {
+          "patternId": "Semgrep_c.lang.security.insecure-use-gets-fn.insecure-use-gets-fn"
+        },
+        {
+          "patternId": "Semgrep_c.lang.security.random-fd-exhaustion.random-fd-exhaustion"
+        },
+        {
+          "patternId": "Semgrep_dockerfile.security.dockerd-socket-mount.dockerfile-dockerd-socket-mount"
+        },
+        {
+          "patternId": "Semgrep_dockerfile.security.last-user-is-root.last-user-is-root"
+        },
+        {
+          "patternId": "Semgrep_dockerfile.security.missing-user-entrypoint.missing-user-entrypoint"
+        },
+        {
+          "patternId": "Semgrep_dockerfile.security.missing-user.missing-user"
+        },
+        {
+          "patternId": "Semgrep_dockerfile.security.no-sudo-in-dockerfile.no-sudo-in-dockerfile"
+        },
+        {
+          "patternId": "Semgrep_generic.secrets.security.detected-onfido-live-api-token.detected-onfido-live-api-token"
+        },
+        {
+          "patternId": "Semgrep_generic.secrets.security.detected-stripe-restricted-api-key.detected-stripe-restricted-api-key"
+        },
+        {
+          "patternId": "Semgrep_generic.secrets.security.detected-username-and-password-in-uri.detected-username-and-password-in-uri"
+        },
+        {
+          "patternId": "Semgrep_generic.secrets.security.google-maps-apikeyleak.google-maps-apikeyleak"
+        },
+        {
+          "patternId": "Semgrep_javascript.argon2.security.unsafe-argon2-config.unsafe-argon2-config"
+        },
+        {
+          "patternId": "Semgrep_javascript.browser.security.open-redirect.js-open-redirect"
+        },
+        {
+          "patternId": "Semgrep_javascript.browser.security.raw-html-concat.raw-html-concat"
+        },
+        {
+          "patternId": "Semgrep_javascript.browser.security.wildcard-postmessage-configuration.wildcard-postmessage-configuration"
+        },
+        {
+          "patternId": "Semgrep_javascript.chrome-remote-interface.security.audit.chrome-remote-interface-compilescript-injection.chrome-remote-interface-compilescript-injection"
+        },
+        {
+          "patternId": "Semgrep_javascript.deno.security.audit.deno-dangerous-run.deno-dangerous-run"
+        },
+        {
+          "patternId": "Semgrep_javascript.intercom.security.audit.intercom-settings-user-identifier-without-user-hash.intercom-settings-user-identifier-without-user-hash"
+        },
+        {
+          "patternId": "Semgrep_javascript.jose.security.jwt-hardcode.hardcoded-jwt-secret"
+        },
+        {
+          "patternId": "Semgrep_javascript.jose.security.jwt-none-alg.jwt-none-alg"
+        },
+        {
+          "patternId": "Semgrep_javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret"
+        },
+        {
+          "patternId": "Semgrep_javascript.jsonwebtoken.security.jwt-none-alg.jwt-none-alg"
+        },
+        {
+          "patternId": "Semgrep_javascript.jwt-simple.security.jwt-simple-noverify.jwt-simple-noverify"
+        },
+        {
+          "patternId": "Semgrep_javascript.lang.security.audit.code-string-concat.code-string-concat"
+        },
+        {
+          "patternId": "Semgrep_javascript.lang.security.audit.sqli.node-knex-sqli.node-knex-sqli"
+        },
+        {
+          "patternId": "Semgrep_javascript.lang.security.detect-eval-with-expression.detect-eval-with-expression"
+        },
+        {
+          "patternId": "Semgrep_javascript.node-crypto.security.aead-no-final.aead-no-final"
+        },
+        {
+          "patternId": "Semgrep_javascript.node-crypto.security.create-de-cipher-no-iv.create-de-cipher-no-iv"
+        },
+        {
+          "patternId": "Semgrep_javascript.node-crypto.security.gcm-no-tag-length.gcm-no-tag-length"
+        },
+        {
+          "patternId": "Semgrep_javascript.passport-jwt.security.passport-hardcode.hardcoded-passport-secret"
+        },
+        {
+          "patternId": "Semgrep_json.aws.security.public-s3-bucket.public-s3-bucket"
+        },
+        {
+          "patternId": "Semgrep_json.aws.security.public-s3-policy-statement.public-s3-policy-statement"
+        },
+        {
+          "patternId": "Semgrep_json.aws.security.wildcard-assume-role.wildcard-assume-role"
+        },
+        {
+          "patternId": "Semgrep_problem-based-packs.insecure-transport.js-node.bypass-tls-verification.bypass-tls-verification"
+        },
+        {
+          "patternId": "Semgrep_problem-based-packs.insecure-transport.js-node.disallow-old-tls-versions1.disallow-old-tls-versions1"
+        },
+        {
+          "patternId": "Semgrep_problem-based-packs.insecure-transport.js-node.disallow-old-tls-versions2.disallow-old-tls-versions2"
+        },
+        {
+          "patternId": "Semgrep_problem-based-packs.insecure-transport.js-node.ftp-request.ftp-request"
+        },
+        {
+          "patternId": "Semgrep_problem-based-packs.insecure-transport.js-node.http-request.http-request"
+        },
+        {
+          "patternId": "Semgrep_problem-based-packs.insecure-transport.js-node.rest-http-client-support.rest-http-client-support"
+        },
+        {
+          "patternId": "Semgrep_problem-based-packs.insecure-transport.js-node.telnet-request.telnet-request"
+        },
+        {
+          "patternId": "Semgrep_python.cryptography.security.empty-aes-key.empty-aes-key"
+        },
+        {
+          "patternId": "Semgrep_python.cryptography.security.insecure-cipher-algorithms-arc4.insecure-cipher-algorithm-arc4"
+        },
+        {
+          "patternId": "Semgrep_python.cryptography.security.insecure-cipher-algorithms-blowfish.insecure-cipher-algorithm-blowfish"
+        },
+        {
+          "patternId": "Semgrep_python.cryptography.security.insecure-cipher-algorithms.insecure-cipher-algorithm-idea"
+        },
+        {
+          "patternId": "Semgrep_python.cryptography.security.insecure-cipher-mode-ecb.insecure-cipher-mode-ecb"
+        },
+        {
+          "patternId": "Semgrep_python.cryptography.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1"
+        },
+        {
+          "patternId": "Semgrep_python.cryptography.security.insecure-hash-algorithms-md5.insecure-hash-algorithm-md5"
+        },
+        {
+          "patternId": "Semgrep_python.cryptography.security.insufficient-dsa-key-size.insufficient-dsa-key-size"
+        },
+        {
+          "patternId": "Semgrep_python.cryptography.security.insufficient-ec-key-size.insufficient-ec-key-size"
+        },
+        {
+          "patternId": "Semgrep_python.cryptography.security.insufficient-rsa-key-size.insufficient-rsa-key-size"
+        },
+        {
+          "patternId": "Semgrep_python.cryptography.security.mode-without-authentication.crypto-mode-without-authentication"
+        },
+        {
+          "patternId": "Semgrep_python_crypto_rule-HTTPConnectionPool"
+        },
+        {
+          "patternId": "Semgrep_python.distributed.security.require-encryption"
+        },
+        {
+          "patternId": "Semgrep_python_flask_rule-path-traversal-open"
+        },
+        {
+          "patternId": "Semgrep_python_jwt_rule-jwt-none-alg"
+        },
+        {
+          "patternId": "Semgrep_python.jwt.security.jwt-hardcode.jwt-python-hardcoded-secret"
+        },
+        {
+          "patternId": "Semgrep_python.jwt.security.jwt-none-alg.jwt-python-none-alg"
+        },
+        {
+          "patternId": "Semgrep_python.jwt.security.unverified-jwt-decode.unverified-jwt-decode"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.dangerous-asyncio-exec-tainted-env-args.dangerous-asyncio-exec-tainted-env-args"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.dangerous-asyncio-shell-tainted-env-args.dangerous-asyncio-shell-tainted-env-args"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.dangerous-code-run-tainted-env-args.dangerous-interactive-code-run-tainted-env-args"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.dangerous-os-exec-tainted-env-args.dangerous-os-exec-tainted-env-args"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.dangerous-spawn-process-tainted-env-args.dangerous-spawn-process-tainted-env-args"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.dangerous-subinterpreters-run-string-tainted-env-args.dangerous-subinterpreters-run-string-tainted-env-args"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.dangerous-system-call-tainted-env-args.dangerous-system-call-tainted-env-args"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.dangerous-testcapi-run-in-subinterp-tainted-env-args.dangerous-testcapi-run-in-subinterp-tainted-env-args"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.insecure-file-permissions.insecure-file-permissions"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.insecure-transport.requests.request-session-http-in-with-context.request-session-http-in-with-context"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.insecure-transport.requests.request-session-with-http.request-session-with-http"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.insecure-transport.requests.request-with-http.request-with-http"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.md5-used-as-password.md5-used-as-password"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.network.bind.avoid-bind-to-all-interfaces"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.network.disabled-cert-validation.disabled-cert-validation"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.network.http-not-https-connection.http-not-https-connection"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.ssl-wrap-socket-is-deprecated.ssl-wrap-socket-is-deprecated"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.subprocess-shell-true.subprocess-shell-true"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.audit.weak-ssl-version.weak-ssl-version"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.dangerous-code-run.dangerous-interactive-code-run"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.dangerous-os-exec.dangerous-os-exec"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.dangerous-spawn-process.dangerous-spawn-process"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.dangerous-subinterpreters-run-string.dangerous-subinterpreters-run-string"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.dangerous-subprocess-use.dangerous-subprocess-use"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.dangerous-system-call.dangerous-system-call"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.dangerous-testcapi-run-in-subinterp.dangerous-testcapi-run-in-subinterp"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.deserialization.avoid-pyyaml-load.avoid-pyyaml-load"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.deserialization.avoid-unsafe-ruamel.avoid-unsafe-ruamel"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.deserialization.pickle.avoid-shelve"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.insecure-hash-algorithms-md5.insecure-hash-algorithm-md5"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.insecure-hash-function.insecure-hash-function"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.insecure-uuid-version.insecure-uuid-version"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.unverified-ssl-context.unverified-ssl-context"
+        },
+        {
+          "patternId": "Semgrep_python.lang.security.use-defused-xml-parse.use-defused-xml-parse"
+        },
+        {
+          "patternId": "Semgrep_python_pyramid_rule-pyramid-csrf-origin-check"
+        },
+        {
+          "patternId": "Semgrep_yaml.argo.security.argo-workflow-parameter-command-injection.argo-workflow-parameter-command-injection"
+        },
+        {
+          "patternId": "Semgrep_yaml.docker-compose.security.privileged-service.privileged-service"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.allowed-unsecure-commands.allowed-unsecure-commands"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.audit.unsafe-add-mask-workflow-command.unsafe-add-mask-workflow-command"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.curl-eval.curl-eval"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.github-script-injection.github-script-injection"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.pull-request-target-code-checkout.pull-request-target-code-checkout"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.run-shell-injection.run-shell-injection"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.third-party-action-not-pinned-to-commit-sha.third-party-action-not-pinned-to-commit-sha"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.security.workflow-run-target-code-checkout.workflow-run-target-code-checkout"
+        },
+        {
+          "patternId": "Semgrep_yaml.github-actions.semgrep-configuration.semgrep-github-action-push-without-branches.semgrep-github-action-push-without-branches"
+        },
+        {
+          "patternId": "Semgrep_yaml.openapi.security.openai-consequential-action-false.openai-consequential-action-false"
+        },
+        {
+          "patternId": "Semgrep_yaml.openapi.security.use-of-basic-authentication.use-of-basic-authentication"
+        },
+        {
+          "patternId": "Semgrep_yaml_spring_rule-SpringActuatorFullyEnabled"
+        }
+      ]
+    },
+    {
+      "toolId": "Stylelint",
+      "patterns": [
+        {
+          "patternId": "Stylelint_at-rule-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_at-rule-property-required-list"
+        },
+        {
+          "patternId": "Stylelint_comment-word-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_declaration-no-important"
+        },
+        {
+          "patternId": "Stylelint_declaration-property-value-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_function-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_function-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_function-url-no-scheme-relative"
+        },
+        {
+          "patternId": "Stylelint_function-url-scheme-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_function-url-scheme-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_media-feature-name-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_media-feature-name-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_media-feature-name-value-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_property-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_scss_at-each-key-value-single-line"
+        },
+        {
+          "patternId": "Stylelint_scss_at-extend-no-missing-placeholder"
+        },
+        {
+          "patternId": "Stylelint_scss_at-mixin-no-risky-nesting-selector"
+        },
+        {
+          "patternId": "Stylelint_scss_at-root-no-redundant"
+        },
+        {
+          "patternId": "Stylelint_scss_at-rule-no-unknown"
+        },
+        {
+          "patternId": "Stylelint_scss_at-use-no-unnamespaced"
+        },
+        {
+          "patternId": "Stylelint_scss_declaration-property-value-no-unknown"
+        },
+        {
+          "patternId": "Stylelint_scss_dimension-no-non-numeric-values"
+        },
+        {
+          "patternId": "Stylelint_scss_dollar-variable-default"
+        },
+        {
+          "patternId": "Stylelint_scss_dollar-variable-no-missing-interpolation"
+        },
+        {
+          "patternId": "Stylelint_scss_dollar-variable-no-namespaced-assignment"
+        },
+        {
+          "patternId": "Stylelint_scss_function-calculation-no-interpolation"
+        },
+        {
+          "patternId": "Stylelint_scss_function-color-channel"
+        },
+        {
+          "patternId": "Stylelint_scss_function-color-relative"
+        },
+        {
+          "patternId": "Stylelint_scss_function-no-unknown"
+        },
+        {
+          "patternId": "Stylelint_scss_function-quote-no-quoted-strings-inside"
+        },
+        {
+          "patternId": "Stylelint_scss_function-unquote-no-unquoted-strings-inside"
+        },
+        {
+          "patternId": "Stylelint_scss_load-no-partial-leading-underscore"
+        },
+        {
+          "patternId": "Stylelint_scss_no-duplicate-dollar-variables"
+        },
+        {
+          "patternId": "Stylelint_scss_no-duplicate-load-rules"
+        },
+        {
+          "patternId": "Stylelint_scss_no-duplicate-mixins"
+        },
+        {
+          "patternId": "Stylelint_scss_no-global-function-names"
+        },
+        {
+          "patternId": "Stylelint_scss_no-unused-private-members"
+        },
+        {
+          "patternId": "Stylelint_scss_partial-no-import"
+        },
+        {
+          "patternId": "Stylelint_scss_property-no-unknown"
+        },
+        {
+          "patternId": "Stylelint_selector-attribute-name-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-max-compound-selectors"
+        },
+        {
+          "patternId": "Stylelint_selector-max-id"
+        },
+        {
+          "patternId": "Stylelint_selector-max-specificity"
+        },
+        {
+          "patternId": "Stylelint_selector-max-universal"
+        },
+        {
+          "patternId": "Stylelint_selector-not-notation"
+        },
+        {
+          "patternId": "Stylelint_selector-pseudo-class-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-pseudo-class-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-pseudo-element-allowed-list"
+        },
+        {
+          "patternId": "Stylelint_selector-pseudo-element-disallowed-list"
+        },
+        {
+          "patternId": "Stylelint_time-min-milliseconds"
+        },
+        {
+          "patternId": "Stylelint_unit-allowed-list"
+        }
+      ]
+    },
+    {
+      "toolId": "spectral",
+      "patterns": [
+        {
+          "patternId": "spectral_array-items"
+        },
+        {
+          "patternId": "spectral_asyncapi-3-channel-no-empty-parameter"
+        },
+        {
+          "patternId": "spectral_asyncapi-3-channel-no-query-nor-fragment"
+        },
+        {
+          "patternId": "spectral_asyncapi-3-channel-no-trailing-slash"
+        },
+        {
+          "patternId": "spectral_asyncapi-3-channel-servers"
+        },
+        {
+          "patternId": "spectral_asyncapi-3-document-resolved"
+        },
+        {
+          "patternId": "spectral_asyncapi-3-document-unresolved"
+        },
+        {
+          "patternId": "spectral_asyncapi-3-headers-schema-type-object"
+        },
+        {
+          "patternId": "spectral_asyncapi-3-operation-security"
+        },
+        {
+          "patternId": "spectral_asyncapi-3-payload-unsupported-schemaFormat"
+        },
+        {
+          "patternId": "spectral_asyncapi-3-server-no-empty-variable"
+        },
+        {
+          "patternId": "spectral_asyncapi-3-server-no-trailing-slash"
+        },
+        {
+          "patternId": "spectral_asyncapi-3-tags-uniqueness"
+        },
+        {
+          "patternId": "spectral_asyncapi-channel-no-empty-parameter"
+        },
+        {
+          "patternId": "spectral_asyncapi-channel-no-query-nor-fragment"
+        },
+        {
+          "patternId": "spectral_asyncapi-channel-no-trailing-slash"
+        },
+        {
+          "patternId": "spectral_asyncapi-channel-parameters"
+        },
+        {
+          "patternId": "spectral_asyncapi-channel-servers"
+        },
+        {
+          "patternId": "spectral_asyncapi-headers-schema-type-object"
+        },
+        {
+          "patternId": "spectral_asyncapi-info-contact"
+        },
+        {
+          "patternId": "spectral_asyncapi-info-contact-properties"
+        },
+        {
+          "patternId": "spectral_asyncapi-info-license"
+        },
+        {
+          "patternId": "spectral_asyncapi-latest-version"
+        },
+        {
+          "patternId": "spectral_asyncapi-message-examples"
+        },
+        {
+          "patternId": "spectral_asyncapi-message-messageId-uniqueness"
+        },
+        {
+          "patternId": "spectral_asyncapi-operation-operationId"
+        },
+        {
+          "patternId": "spectral_asyncapi-operation-operationId-uniqueness"
+        },
+        {
+          "patternId": "spectral_asyncapi-operation-security"
+        },
+        {
+          "patternId": "spectral_asyncapi-payload"
+        },
+        {
+          "patternId": "spectral_asyncapi-payload-default"
+        },
+        {
+          "patternId": "spectral_asyncapi-payload-examples"
+        },
+        {
+          "patternId": "spectral_asyncapi-payload-unsupported-schemaFormat"
+        },
+        {
+          "patternId": "spectral_asyncapi-schema"
+        },
+        {
+          "patternId": "spectral_asyncapi-schema-default"
+        },
+        {
+          "patternId": "spectral_asyncapi-schema-examples"
+        },
+        {
+          "patternId": "spectral_asyncapi-server-no-empty-variable"
+        },
+        {
+          "patternId": "spectral_asyncapi-server-no-trailing-slash"
+        },
+        {
+          "patternId": "spectral_asyncapi-servers"
+        },
+        {
+          "patternId": "spectral_asyncapi-server-security"
+        },
+        {
+          "patternId": "spectral_asyncapi-server-variables"
+        },
+        {
+          "patternId": "spectral_asyncapi-tags-uniqueness"
+        },
+        {
+          "patternId": "spectral_asyncapi-unused-components-schema"
+        },
+        {
+          "patternId": "spectral_asyncapi-unused-components-server"
+        },
+        {
+          "patternId": "spectral_duplicated-entry-in-enum"
+        },
+        {
+          "patternId": "spectral_info-contact"
+        },
+        {
+          "patternId": "spectral_no-eval-in-markdown"
+        },
+        {
+          "patternId": "spectral_no-$ref-siblings"
+        },
+        {
+          "patternId": "spectral_no-script-tags-in-markdown"
+        },
+        {
+          "patternId": "spectral_oas2-anyOf"
+        },
+        {
+          "patternId": "spectral_oas2-api-host"
+        },
+        {
+          "patternId": "spectral_oas2-api-schemes"
+        },
+        {
+          "patternId": "spectral_oas2-discriminator"
+        },
+        {
+          "patternId": "spectral_oas2-host-trailing-slash"
+        },
+        {
+          "patternId": "spectral_oas2-oneOf"
+        },
+        {
+          "patternId": "spectral_oas2-operation-formData-consume-check"
+        },
+        {
+          "patternId": "spectral_oas2-operation-security-defined"
+        },
+        {
+          "patternId": "spectral_oas2-schema"
+        },
+        {
+          "patternId": "spectral_oas2-unused-definition"
+        },
+        {
+          "patternId": "spectral_oas2-valid-media-example"
+        },
+        {
+          "patternId": "spectral_oas2-valid-schema-example"
+        },
+        {
+          "patternId": "spectral_oas3_1-callbacks-in-webhook"
+        },
+        {
+          "patternId": "spectral_oas3_1-servers-in-webhook"
+        },
+        {
+          "patternId": "spectral_oas3-api-servers"
+        },
+        {
+          "patternId": "spectral_oas3-callbacks-in-callbacks"
+        },
+        {
+          "patternId": "spectral_oas3-examples-value-or-externalValue"
+        },
+        {
+          "patternId": "spectral_oas3-operation-security-defined"
+        },
+        {
+          "patternId": "spectral_oas3-schema"
+        },
+        {
+          "patternId": "spectral_oas3-server-trailing-slash"
+        },
+        {
+          "patternId": "spectral_oas3-server-variables"
+        },
+        {
+          "patternId": "spectral_oas3-unused-component"
+        },
+        {
+          "patternId": "spectral_oas3-valid-media-example"
+        },
+        {
+          "patternId": "spectral_oas3-valid-schema-example"
+        },
+        {
+          "patternId": "spectral_openapi-tags-uniqueness"
+        },
+        {
+          "patternId": "spectral_operation-operationId"
+        },
+        {
+          "patternId": "spectral_operation-operationId-unique"
+        },
+        {
+          "patternId": "spectral_operation-operationId-valid-in-url"
+        },
+        {
+          "patternId": "spectral_operation-parameters"
+        },
+        {
+          "patternId": "spectral_operation-success-response"
+        },
+        {
+          "patternId": "spectral_operation-tag-defined"
+        },
+        {
+          "patternId": "spectral_operation-tags"
+        },
+        {
+          "patternId": "spectral_path-declarations-must-exist"
+        },
+        {
+          "patternId": "spectral_path-keys-no-trailing-slash"
+        },
+        {
+          "patternId": "spectral_path-not-include-query"
+        },
+        {
+          "patternId": "spectral_path-params"
+        },
+        {
+          "patternId": "spectral_typed-enum"
+        }
+      ]
+    },
+    {
+      "toolId": "ESLint9",
+      "patterns": [
+        {
+          "patternId": "ESLint9_constructor-super"
+        },
+        {
+          "patternId": "ESLint9_for-direction"
+        },
+        {
+          "patternId": "ESLint9_getter-return"
+        },
+        {
+          "patternId": "ESLint9_no-async-promise-executor"
+        },
+        {
+          "patternId": "ESLint9_no-case-declarations"
+        },
+        {
+          "patternId": "ESLint9_no-class-assign"
+        },
+        {
+          "patternId": "ESLint9_no-compare-neg-zero"
+        },
+        {
+          "patternId": "ESLint9_no-cond-assign"
+        },
+        {
+          "patternId": "ESLint9_no-constant-binary-expression"
+        },
+        {
+          "patternId": "ESLint9_no-constant-condition"
+        },
+        {
+          "patternId": "ESLint9_no-const-assign"
+        },
+        {
+          "patternId": "ESLint9_no-control-regex"
+        },
+        {
+          "patternId": "ESLint9_no-debugger"
+        },
+        {
+          "patternId": "ESLint9_no-delete-var"
+        },
+        {
+          "patternId": "ESLint9_no-dupe-args"
+        },
+        {
+          "patternId": "ESLint9_no-dupe-class-members"
+        },
+        {
+          "patternId": "ESLint9_no-dupe-else-if"
+        },
+        {
+          "patternId": "ESLint9_no-dupe-keys"
+        },
+        {
+          "patternId": "ESLint9_no-duplicate-case"
+        },
+        {
+          "patternId": "ESLint9_no-empty-character-class"
+        },
+        {
+          "patternId": "ESLint9_no-empty-pattern"
+        },
+        {
+          "patternId": "ESLint9_no-empty-static-block"
+        },
+        {
+          "patternId": "ESLint9_no-ex-assign"
+        },
+        {
+          "patternId": "ESLint9_no-fallthrough"
+        },
+        {
+          "patternId": "ESLint9_no-func-assign"
+        },
+        {
+          "patternId": "ESLint9_no-global-assign"
+        },
+        {
+          "patternId": "ESLint9_no-import-assign"
+        },
+        {
+          "patternId": "ESLint9_no-invalid-regexp"
+        },
+        {
+          "patternId": "ESLint9_no-irregular-whitespace"
+        },
+        {
+          "patternId": "ESLint9_no-loss-of-precision"
+        },
+        {
+          "patternId": "ESLint9_no-misleading-character-class"
+        },
+        {
+          "patternId": "ESLint9_no-new-native-nonconstructor"
+        },
+        {
+          "patternId": "ESLint9_no-nonoctal-decimal-escape"
+        },
+        {
+          "patternId": "ESLint9_no-obj-calls"
+        },
+        {
+          "patternId": "ESLint9_no-octal"
+        },
+        {
+          "patternId": "ESLint9_no-prototype-builtins"
+        },
+        {
+          "patternId": "ESLint9_no-redeclare"
+        },
+        {
+          "patternId": "ESLint9_no-regex-spaces"
+        },
+        {
+          "patternId": "ESLint9_no-self-assign"
+        },
+        {
+          "patternId": "ESLint9_no-setter-return"
+        },
+        {
+          "patternId": "ESLint9_no-shadow-restricted-names"
+        },
+        {
+          "patternId": "ESLint9_no-sparse-arrays"
+        },
+        {
+          "patternId": "ESLint9_no-this-before-super"
+        },
+        {
+          "patternId": "ESLint9_no-undef"
+        },
+        {
+          "patternId": "ESLint9_no-unexpected-multiline"
+        },
+        {
+          "patternId": "ESLint9_no-unreachable"
+        },
+        {
+          "patternId": "ESLint9_no-unsafe-finally"
+        },
+        {
+          "patternId": "ESLint9_no-unsafe-negation"
+        },
+        {
+          "patternId": "ESLint9_no-unsafe-optional-chaining"
+        },
+        {
+          "patternId": "ESLint9_no-unused-labels"
+        },
+        {
+          "patternId": "ESLint9_no-unused-private-class-members"
+        },
+        {
+          "patternId": "ESLint9_no-unused-vars"
+        },
+        {
+          "patternId": "ESLint9_no-useless-backreference"
+        },
+        {
+          "patternId": "ESLint9_no-useless-catch"
+        },
+        {
+          "patternId": "ESLint9_no-useless-escape"
+        },
+        {
+          "patternId": "ESLint9_no-with"
+        },
+        {
+          "patternId": "ESLint9_require-yield"
+        },
+        {
+          "patternId": "ESLint9_security_detect-bidi-characters"
+        },
+        {
+          "patternId": "ESLint9_security_detect-buffer-noassert"
+        },
+        {
+          "patternId": "ESLint9_security_detect-child-process"
+        },
+        {
+          "patternId": "ESLint9_security_detect-disable-mustache-escape"
+        },
+        {
+          "patternId": "ESLint9_security_detect-eval-with-expression"
+        },
+        {
+          "patternId": "ESLint9_security_detect-new-buffer"
+        },
+        {
+          "patternId": "ESLint9_security_detect-no-csrf-before-method-override"
+        },
+        {
+          "patternId": "ESLint9_security_detect-non-literal-fs-filename"
+        },
+        {
+          "patternId": "ESLint9_security_detect-non-literal-regexp"
+        },
+        {
+          "patternId": "ESLint9_security_detect-non-literal-require"
+        },
+        {
+          "patternId": "ESLint9_security_detect-object-injection"
+        },
+        {
+          "patternId": "ESLint9_security_detect-possible-timing-attacks"
+        },
+        {
+          "patternId": "ESLint9_security_detect-pseudoRandomBytes"
+        },
+        {
+          "patternId": "ESLint9_security_detect-unsafe-regex"
+        },
+        {
+          "patternId": "ESLint9_security-node_detect-absence-of-name-option-in-exrpress-session"
+        },
+        {
+          "patternId": "ESLint9_security-node_detect-child-process"
+        },
+        {
+          "patternId": "ESLint9_security-node_detect-dangerous-redirects"
+        },
+        {
+          "patternId": "ESLint9_security-node_detect-eval-with-expr"
+        },
+        {
+          "patternId": "ESLint9_security-node_detect-html-injection"
+        },
+        {
+          "patternId": "ESLint9_security-node_detect-improper-exception-handling"
+        },
+        {
+          "patternId": "ESLint9_security-node_detect-non-literal-require-calls"
+        },
+        {
+          "patternId": "ESLint9_security-node_detect-nosql-injection"
+        },
+        {
+          "patternId": "ESLint9_security-node_detect-option-multiplestatements-in-mysql"
+        },
+        {
+          "patternId": "ESLint9_security-node_detect-option-rejectunauthorized-in-nodejs-httpsrequest"
+        },
+        {
+          "patternId": "ESLint9_security-node_detect-option-unsafe-in-serialize-javascript-npm-package"
+        },
+        {
+          "patternId": "ESLint9_security-node_detect-possible-timing-attacks"
+        },
+        {
+          "patternId": "ESLint9_security-node_detect-security-missconfiguration-cookie"
+        },
+        {
+          "patternId": "ESLint9_security-node_detect-unhandled-async-errors"
+        },
+        {
+          "patternId": "ESLint9_security-node_detect-unhandled-event-errors"
+        },
+        {
+          "patternId": "ESLint9_security-node_disable-ssl-across-node-server"
+        },
+        {
+          "patternId": "ESLint9_security-node_non-literal-reg-expr"
+        },
+        {
+          "patternId": "ESLint9_use-isnan"
+        },
+        {
+          "patternId": "ESLint9_valid-typeof"
+        },
+        {
+          "patternId": "ESLint9_xss_no-location-href-assign"
+        }
+      ]
+    },
+    {
+      "toolId": "flawfinder",
+      "patterns": [
+        {
+          "patternId": "flawfinder_fgetc"
+        },
+        {
+          "patternId": "flawfinder_getc"
+        },
+        {
+          "patternId": "flawfinder_getchar"
+        },
+        {
+          "patternId": "flawfinder__gettc"
+        },
+        {
+          "patternId": "flawfinder_lstrcatn"
+        },
+        {
+          "patternId": "flawfinder_lstrcpyn"
+        },
+        {
+          "patternId": "flawfinder__mbslen"
+        },
+        {
+          "patternId": "flawfinder__mbsnbcat"
+        },
+        {
+          "patternId": "flawfinder__mbsnbcpy"
+        },
+        {
+          "patternId": "flawfinder_memalign"
+        },
+        {
+          "patternId": "flawfinder_read"
+        },
+        {
+          "patternId": "flawfinder_strcadd"
+        },
+        {
+          "patternId": "flawfinder_strccpy"
+        },
+        {
+          "patternId": "flawfinder_strlen"
+        },
+        {
+          "patternId": "flawfinder_strncat"
+        },
+        {
+          "patternId": "flawfinder_strncpy"
+        },
+        {
+          "patternId": "flawfinder__tcslen"
+        },
+        {
+          "patternId": "flawfinder__tcsncat"
+        },
+        {
+          "patternId": "flawfinder__tcsncpy"
+        },
+        {
+          "patternId": "flawfinder_ulimit"
+        },
+        {
+          "patternId": "flawfinder_umask"
+        },
+        {
+          "patternId": "flawfinder_usleep"
+        },
+        {
+          "patternId": "flawfinder_wcslen"
+        },
+        {
+          "patternId": "flawfinder_wcsncat"
+        },
+        {
+          "patternId": "flawfinder_wcsncpy"
+        }
+      ]
+    },
+    {
+      "toolId": "Bandit",
+      "patterns": [
+        {
+          "patternId": "Bandit_B101"
+        },
+        {
+          "patternId": "Bandit_B102"
+        },
+        {
+          "patternId": "Bandit_B103"
+        },
+        {
+          "patternId": "Bandit_B104"
+        },
+        {
+          "patternId": "Bandit_B105"
+        },
+        {
+          "patternId": "Bandit_B106"
+        },
+        {
+          "patternId": "Bandit_B107"
+        },
+        {
+          "patternId": "Bandit_B108"
+        },
+        {
+          "patternId": "Bandit_B110"
+        },
+        {
+          "patternId": "Bandit_B112"
+        },
+        {
+          "patternId": "Bandit_B202"
+        },
+        {
+          "patternId": "Bandit_B301"
+        },
+        {
+          "patternId": "Bandit_B302"
+        },
+        {
+          "patternId": "Bandit_B303"
+        },
+        {
+          "patternId": "Bandit_B304"
+        },
+        {
+          "patternId": "Bandit_B305"
+        },
+        {
+          "patternId": "Bandit_B306"
+        },
+        {
+          "patternId": "Bandit_B307"
+        },
+        {
+          "patternId": "Bandit_B309"
+        },
+        {
+          "patternId": "Bandit_B310"
+        },
+        {
+          "patternId": "Bandit_B311"
+        },
+        {
+          "patternId": "Bandit_B312"
+        },
+        {
+          "patternId": "Bandit_B313"
+        },
+        {
+          "patternId": "Bandit_B314"
+        },
+        {
+          "patternId": "Bandit_B315"
+        },
+        {
+          "patternId": "Bandit_B316"
+        },
+        {
+          "patternId": "Bandit_B317"
+        },
+        {
+          "patternId": "Bandit_B318"
+        },
+        {
+          "patternId": "Bandit_B319"
+        },
+        {
+          "patternId": "Bandit_B321"
+        },
+        {
+          "patternId": "Bandit_B322"
+        },
+        {
+          "patternId": "Bandit_B323"
+        },
+        {
+          "patternId": "Bandit_B324"
+        },
+        {
+          "patternId": "Bandit_B325"
+        },
+        {
+          "patternId": "Bandit_B401"
+        },
+        {
+          "patternId": "Bandit_B402"
+        },
+        {
+          "patternId": "Bandit_B403"
+        },
+        {
+          "patternId": "Bandit_B404"
+        },
+        {
+          "patternId": "Bandit_B405"
+        },
+        {
+          "patternId": "Bandit_B406"
+        },
+        {
+          "patternId": "Bandit_B407"
+        },
+        {
+          "patternId": "Bandit_B408"
+        },
+        {
+          "patternId": "Bandit_B409"
+        },
+        {
+          "patternId": "Bandit_B411"
+        },
+        {
+          "patternId": "Bandit_B412"
+        },
+        {
+          "patternId": "Bandit_B415"
+        },
+        {
+          "patternId": "Bandit_B502"
+        },
+        {
+          "patternId": "Bandit_B503"
+        },
+        {
+          "patternId": "Bandit_B504"
+        },
+        {
+          "patternId": "Bandit_B505"
+        },
+        {
+          "patternId": "Bandit_B602"
+        },
+        {
+          "patternId": "Bandit_B603"
+        },
+        {
+          "patternId": "Bandit_B604"
+        },
+        {
+          "patternId": "Bandit_B605"
+        },
+        {
+          "patternId": "Bandit_B606"
+        },
+        {
+          "patternId": "Bandit_B607"
+        },
+        {
+          "patternId": "Bandit_B608"
+        },
+        {
+          "patternId": "Bandit_B609"
+        },
+        {
+          "patternId": "Bandit_B612"
+        },
+        {
+          "patternId": "Bandit_B613"
+        },
+        {
+          "patternId": "Bandit_B614"
+        },
+        {
+          "patternId": "Bandit_B615"
+        },
+        {
+          "patternId": "Bandit_B704"
+        }
+      ]
+    },
+    {
+      "toolId": "PyLintPython3",
+      "patterns": [
+        {
+          "patternId": "PyLintPython3_C0123"
+        },
+        {
+          "patternId": "PyLintPython3_E0100"
+        },
+        {
+          "patternId": "PyLintPython3_E0101"
+        },
+        {
+          "patternId": "PyLintPython3_E0102"
+        },
+        {
+          "patternId": "PyLintPython3_E0103"
+        },
+        {
+          "patternId": "PyLintPython3_E0104"
+        },
+        {
+          "patternId": "PyLintPython3_E0105"
+        },
+        {
+          "patternId": "PyLintPython3_E0106"
+        },
+        {
+          "patternId": "PyLintPython3_E0107"
+        },
+        {
+          "patternId": "PyLintPython3_E0108"
+        },
+        {
+          "patternId": "PyLintPython3_E0110"
+        },
+        {
+          "patternId": "PyLintPython3_E0112"
+        },
+        {
+          "patternId": "PyLintPython3_E0113"
+        },
+        {
+          "patternId": "PyLintPython3_E0114"
+        },
+        {
+          "patternId": "PyLintPython3_E0115"
+        },
+        {
+          "patternId": "PyLintPython3_E0117"
+        },
+        {
+          "patternId": "PyLintPython3_E0202"
+        },
+        {
+          "patternId": "PyLintPython3_E0203"
+        },
+        {
+          "patternId": "PyLintPython3_E0211"
+        },
+        {
+          "patternId": "PyLintPython3_E0236"
+        },
+        {
+          "patternId": "PyLintPython3_E0238"
+        },
+        {
+          "patternId": "PyLintPython3_E0239"
+        },
+        {
+          "patternId": "PyLintPython3_E0240"
+        },
+        {
+          "patternId": "PyLintPython3_E0241"
+        },
+        {
+          "patternId": "PyLintPython3_E0301"
+        },
+        {
+          "patternId": "PyLintPython3_E0302"
+        },
+        {
+          "patternId": "PyLintPython3_E0601"
+        },
+        {
+          "patternId": "PyLintPython3_E0603"
+        },
+        {
+          "patternId": "PyLintPython3_E0604"
+        },
+        {
+          "patternId": "PyLintPython3_E0701"
+        },
+        {
+          "patternId": "PyLintPython3_E0702"
+        },
+        {
+          "patternId": "PyLintPython3_E0704"
+        },
+        {
+          "patternId": "PyLintPython3_E0710"
+        },
+        {
+          "patternId": "PyLintPython3_E0711"
+        },
+        {
+          "patternId": "PyLintPython3_E0712"
+        },
+        {
+          "patternId": "PyLintPython3_E1003"
+        },
+        {
+          "patternId": "PyLintPython3_E1102"
+        },
+        {
+          "patternId": "PyLintPython3_E1111"
+        },
+        {
+          "patternId": "PyLintPython3_E1120"
+        },
+        {
+          "patternId": "PyLintPython3_E1121"
+        },
+        {
+          "patternId": "PyLintPython3_E1123"
+        },
+        {
+          "patternId": "PyLintPython3_E1124"
+        },
+        {
+          "patternId": "PyLintPython3_E1125"
+        },
+        {
+          "patternId": "PyLintPython3_E1126"
+        },
+        {
+          "patternId": "PyLintPython3_E1127"
+        },
+        {
+          "patternId": "PyLintPython3_E1132"
+        },
+        {
+          "patternId": "PyLintPython3_E1200"
+        },
+        {
+          "patternId": "PyLintPython3_E1201"
+        },
+        {
+          "patternId": "PyLintPython3_E1205"
+        },
+        {
+          "patternId": "PyLintPython3_E1206"
+        },
+        {
+          "patternId": "PyLintPython3_E1300"
+        },
+        {
+          "patternId": "PyLintPython3_E1301"
+        },
+        {
+          "patternId": "PyLintPython3_E1302"
+        },
+        {
+          "patternId": "PyLintPython3_E1303"
+        },
+        {
+          "patternId": "PyLintPython3_E1304"
+        },
+        {
+          "patternId": "PyLintPython3_E1305"
+        },
+        {
+          "patternId": "PyLintPython3_E1306"
+        },
+        {
+          "patternId": "PyLintPython3_W0101"
+        },
+        {
+          "patternId": "PyLintPython3_W0102"
+        },
+        {
+          "patternId": "PyLintPython3_W0106"
+        },
+        {
+          "patternId": "PyLintPython3_W0109"
+        },
+        {
+          "patternId": "PyLintPython3_W0120"
+        },
+        {
+          "patternId": "PyLintPython3_W0122"
+        },
+        {
+          "patternId": "PyLintPython3_W0124"
+        },
+        {
+          "patternId": "PyLintPython3_W0150"
+        },
+        {
+          "patternId": "PyLintPython3_W0199"
+        },
+        {
+          "patternId": "PyLintPython3_W0221"
+        },
+        {
+          "patternId": "PyLintPython3_W0222"
+        },
+        {
+          "patternId": "PyLintPython3_W0233"
+        },
+        {
+          "patternId": "PyLintPython3_W0410"
+        },
+        {
+          "patternId": "PyLintPython3_W0601"
+        },
+        {
+          "patternId": "PyLintPython3_W0611"
+        },
+        {
+          "patternId": "PyLintPython3_W0612"
+        },
+        {
+          "patternId": "PyLintPython3_W0622"
+        },
+        {
+          "patternId": "PyLintPython3_W0702"
+        },
+        {
+          "patternId": "PyLintPython3_W0705"
+        },
+        {
+          "patternId": "PyLintPython3_W0711"
+        },
+        {
+          "patternId": "PyLintPython3_W1300"
+        },
+        {
+          "patternId": "PyLintPython3_W1301"
+        },
+        {
+          "patternId": "PyLintPython3_W1302"
+        },
+        {
+          "patternId": "PyLintPython3_W1303"
+        },
+        {
+          "patternId": "PyLintPython3_W1305"
+        },
+        {
+          "patternId": "PyLintPython3_W1306"
+        },
+        {
+          "patternId": "PyLintPython3_W1307"
+        }
+      ]
+    },
+    {
+      "toolId": "Checkov",
+      "patterns": [
+        {
+          "patternId": "Checkov_CKV2_DOCKER_1"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_10"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_11"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_12"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_13"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_14"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_15"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_16"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_17"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_2"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_3"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_4"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_5"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_6"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_7"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_8"
+        },
+        {
+          "patternId": "Checkov_CKV2_DOCKER_9"
+        },
+        {
+          "patternId": "Checkov_CKV2_GHA_1"
+        },
+        {
+          "patternId": "Checkov_CKV_BITBUCKET_1"
+        },
+        {
+          "patternId": "Checkov_CKV_DOCKER_1"
+        },
+        {
+          "patternId": "Checkov_CKV_DOCKER_10"
+        },
+        {
+          "patternId": "Checkov_CKV_DOCKER_11"
+        },
+        {
+          "patternId": "Checkov_CKV_DOCKER_2"
+        },
+        {
+          "patternId": "Checkov_CKV_DOCKER_3"
+        },
+        {
+          "patternId": "Checkov_CKV_DOCKER_4"
+        },
+        {
+          "patternId": "Checkov_CKV_DOCKER_5"
+        },
+        {
+          "patternId": "Checkov_CKV_DOCKER_6"
+        },
+        {
+          "patternId": "Checkov_CKV_DOCKER_7"
+        },
+        {
+          "patternId": "Checkov_CKV_DOCKER_8"
+        },
+        {
+          "patternId": "Checkov_CKV_DOCKER_9"
+        },
+        {
+          "patternId": "Checkov_CKV_GHA_1"
+        },
+        {
+          "patternId": "Checkov_CKV_GHA_2"
+        },
+        {
+          "patternId": "Checkov_CKV_GHA_3"
+        },
+        {
+          "patternId": "Checkov_CKV_GHA_4"
+        },
+        {
+          "patternId": "Checkov_CKV_GHA_5"
+        },
+        {
+          "patternId": "Checkov_CKV_GHA_6"
+        },
+        {
+          "patternId": "Checkov_CKV_GHA_7"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_1"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_10"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_11"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_12"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_13"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_14"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_15"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_16"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_17"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_18"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_19"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_2"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_20"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_21"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_22"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_23"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_26"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_27"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_28"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_3"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_4"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_5"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_6"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_7"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_8"
+        },
+        {
+          "patternId": "Checkov_CKV_GITHUB_9"
+        },
+        {
+          "patternId": "Checkov_CKV_GITLAB_1"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_1"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_10"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_11"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_12"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_13"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_14"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_15"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_16"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_17"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_18"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_19"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_2"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_20"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_21"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_3"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_4"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_5"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_6"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_7"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_8"
+        },
+        {
+          "patternId": "Checkov_CKV_OPENAPI_9"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_1"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_11"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_12"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_13"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_14"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_15"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_16"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_17"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_18"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_19"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_2"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_3"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_4"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_5"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_6"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_7"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_8"
+        },
+        {
+          "patternId": "Checkov_CKV_SECRET_9"
+        }
+      ]
+    },
+    {
+      "toolId": "Lizard",
+      "patterns": [
+        {
+          "patternId": "Lizard_ccn-minor"
+        },
+        {
+          "patternId": "Lizard_file-nloc-medium"
+        },
+        {
+          "patternId": "Lizard_nloc-medium"
+        },
+        {
+          "patternId": "Lizard_parameter-count-medium"
+        }
+      ]
+    },
+    {
+      "toolId": "PMD7",
+      "patterns": [
+        {
+          "patternId": "PMD7_category_ecmascript_bestpractices_AvoidWithStatement"
+        },
+        {
+          "patternId": "PMD7_category_ecmascript_bestpractices_ConsistentReturn"
+        },
+        {
+          "patternId": "PMD7_category_ecmascript_bestpractices_UseBaseWithParseInt"
+        },
+        {
+          "patternId": "PMD7_category_ecmascript_errorprone_EqualComparison"
+        },
+        {
+          "patternId": "PMD7_category_jsp_bestpractices_NoClassAttribute"
+        },
+        {
+          "patternId": "PMD7_category_jsp_design_NoInlineScript"
+        }
+      ]
+    },
+    {
+      "toolId": "Prospector",
+      "patterns": [
+        {
+          "patternId": "Prospector_dodgy"
+        },
+        {
+          "patternId": "Prospector_mccabe"
+        },
+        {
+          "patternId": "Prospector_profile-validator"
+        },
+        {
+          "patternId": "Prospector_pyflakes"
+        }
+      ]
+    },
+    {
+      "toolId": "psscriptanalyzer",
+      "patterns": [
+        {
+          "patternId": "psscriptanalyzer_psavoidassignmenttoautomaticvariable"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoiddefaultvalueformandatoryparameter"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoiddefaultvalueswitchparameter"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidglobalaliases"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidglobalfunctions"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidglobalvars"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidinvokingemptymembers"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidshouldcontinuewithoutforce"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingcomputernamehardcoded"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingconverttosecurestringwithplaintext"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingdeprecatedmanifestfields"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingemptycatchblock"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusinginvokeexpression"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingplaintextforpassword"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingpositionalparameters"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingusernameandpasswordparams"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingwmicmdlet"
+        },
+        {
+          "patternId": "psscriptanalyzer_psavoidusingwritehost"
+        },
+        {
+          "patternId": "psscriptanalyzer_psdscdscexamplespresent"
+        },
+        {
+          "patternId": "psscriptanalyzer_psdscdsctestspresent"
+        },
+        {
+          "patternId": "psscriptanalyzer_psdscreturncorrecttypesfordscfunctions"
+        },
+        {
+          "patternId": "psscriptanalyzer_psdscstandarddscfunctionsinresource"
+        },
+        {
+          "patternId": "psscriptanalyzer_psdscuseidenticalmandatoryparametersfordsc"
+        },
+        {
+          "patternId": "psscriptanalyzer_psdscuseidenticalparametersfordsc"
+        },
+        {
+          "patternId": "psscriptanalyzer_psmissingmodulemanifestfield"
+        },
+        {
+          "patternId": "psscriptanalyzer_pspossibleincorrectcomparisonwithnull"
+        },
+        {
+          "patternId": "psscriptanalyzer_pspossibleincorrectusageofassignmentoperator"
+        },
+        {
+          "patternId": "psscriptanalyzer_pspossibleincorrectusageofredirectionoperator"
+        },
+        {
+          "patternId": "psscriptanalyzer_psreservedcmdletchar"
+        },
+        {
+          "patternId": "psscriptanalyzer_psreservedparams"
+        },
+        {
+          "patternId": "psscriptanalyzer_psshouldprocess"
+        },
+        {
+          "patternId": "psscriptanalyzer_psuseapprovedverbs"
+        },
+        {
+          "patternId": "psscriptanalyzer_psusebomforunicodeencodedfile"
+        },
+        {
+          "patternId": "psscriptanalyzer_psusecmdletcorrectly"
+        },
+        {
+          "patternId": "psscriptanalyzer_psusecompatiblecmdlets"
+        },
+        {
+          "patternId": "psscriptanalyzer_psuseliteralinitializerforhashtable"
+        },
+        {
+          "patternId": "psscriptanalyzer_psuseoutputtypecorrectly"
+        },
+        {
+          "patternId": "psscriptanalyzer_psusepscredentialtype"
+        },
+        {
+          "patternId": "psscriptanalyzer_psuseshouldprocessforstatechangingfunctions"
+        },
+        {
+          "patternId": "psscriptanalyzer_psusesupportsshouldprocess"
+        },
+        {
+          "patternId": "psscriptanalyzer_psusetoexportfieldsinmanifest"
+        }
+      ]
+    }
+  ],
+  "exclude": [
+    "release/**"
+  ]
+}
