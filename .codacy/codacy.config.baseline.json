@@ -6,8 +6,8 @@
     "organization": null,
     "repositoryId": null,
     "repositoryName": null,
-    "createdAt": "2026-11-23T13:15:14.370Z",
-    "updatedAt": "2026-11-23T13:15:14.370Z",
+    "createdAt": "2026-12-13T00:22:28.031Z",
+    "updatedAt": "2026-12-13T00:22:28.031Z",
     "languages": [
       "C",
       "CPP",
@@ -3066,16 +3066,40 @@
       "toolId": "Lizard",
       "patterns": [
         {
-          "patternId": "Lizard_ccn-minor"
-        },
-        {
-          "patternId": "Lizard_file-nloc-medium"
+          "patternId": "Lizard_file-nloc-medium",
+          "parameters": {
+            "threshold": "830"
+          }
         },
         {
           "patternId": "Lizard_nloc-medium"
         },
         {
           "patternId": "Lizard_parameter-count-medium"
+        },
+        {
+          "patternId": "Lizard_nloc-critical",
+          "parameters": {
+            "threshold": "960"
+          }
+        },
+        {
+          "patternId": "Lizard_ccn-critical",
+          "parameters": {
+            "threshold": "200"
+          }
+        },
+        {
+          "patternId": "Lizard_ccn-medium"
+        },
+        {
+          "patternId": "Lizard_parameter-count-critical"
+        },
+        {
+          "patternId": "Lizard_file-nloc-critical",
+          "parameters": {
+            "threshold": "1450"
+          }
         }
       ]
     },
