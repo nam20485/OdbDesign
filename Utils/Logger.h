@@ -114,7 +114,6 @@ namespace Utils
 		static std::string formatLogMessage(const struct Message& logMessage);
 		//static std::string logLevelToString(Level level);
 			
-		static Logger* _instance;	
 
 		inline static constexpr const char DEFAULT_LOG_FILENAME[] = "log.txt";
 		//inline static constexpr const char* LogLevelStrings[] = ;
