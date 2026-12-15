@@ -6,6 +6,7 @@
 #include "Logger.h"
 #include "PathSafety.h"
 #include <cstdio>
+#include <cerrno>
 #include "FileReader.h"
 #include <sys/stat.h>
 #include <iosfwd>
@@ -286,7 +287,14 @@ namespace Utils
             std::ofstream outputStream(entryDestinationPath, std::ios::binary | std::ios::trunc);
             if (!outputStream)
             {
-                logerror("Failed opening extraction file [" + entryDestinationPath.string() + "]");
+                // capture the OS reason (e.g. ERROR_FILENAME_EXCED_RANGE when a
+                // Windows extraction path crosses MAX_PATH without the \\?\
+                // prefix) and mirror it to stderr so it survives in ctest
+                // output even when the async logger is not draining.
+                const std::error_code fileEc(errno, std::generic_category());
+                logerror("Failed opening extraction file [" + entryDestinationPath.string() + "]: " + fileEc.message());
+                fprintf(stderr, "extract: failed opening [%s] (path length %zu): %s\n",
+                    entryDestinationPath.string().c_str(), entryDestinationPath.string().size(), fileEc.message().c_str());
                 archive_read_free(a);
                 return false;
             }

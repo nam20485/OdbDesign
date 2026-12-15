@@ -30,14 +30,14 @@ namespace Utils
 
 	/*static*/ Logger* Logger::instance()
 	{
-		if (_instance == nullptr)
-		{
-			_instance = new Logger();
-		}
-		return _instance;
+		// Meyers singleton: the raw-pointer lazy init was a data race (TSan:
+		// concurrent first-call from DesignCache load threads on a global
+		// _instance read/write). A function-local static has guaranteed
+		// thread-safe initialization since C++11. The instance is
+		// intentionally never deleted (process-lifetime service).
+		static Logger theInstance;
+		return &theInstance;
 	}
-
-	/*static*/ Logger* Logger::_instance = nullptr;
 
 	Logger::Level Logger::logLevel() const { return m_level; }
 	void Logger::logLevel(Logger::Level level) { m_level = level; }

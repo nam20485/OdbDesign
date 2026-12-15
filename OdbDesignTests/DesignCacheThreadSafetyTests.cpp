@@ -7,6 +7,7 @@
 #include <thread>
 #include <vector>
 #include <atomic>
+#include <cstdint>
 #include <chrono>
 #include <mutex>
 #include <string>
@@ -180,7 +181,14 @@ namespace Odb::Test::ThreadSafety
         const int numReaders = 4;
         const int iterations = 100;
         std::atomic<bool> stop{false};
-        std::atomic<int> readCount{0};
+        // 64-bit on purpose: when Clear() is starved by the unpaced reader
+        // loops (Windows std::shared_mutex writer starvation held the 100
+        // iterations out to 36 s on the windows-2022 runners), the readers
+        // accumulate ~2.3e9 iterations and a signed int counter wraps
+        // negative, failing the EXPECT_GT below (commercial CI run
+        // 47990361943: readCount observed as -1940800022 == 2354167274
+        // mod 2^32). The DesignCache locking itself is race-free (TSan).
+        std::atomic<std::int64_t> readCount{0};
 
         std::vector<std::thread> threads;
 

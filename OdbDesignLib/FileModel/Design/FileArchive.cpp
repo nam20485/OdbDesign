@@ -213,10 +213,23 @@ namespace Odb::Lib::FileModel::Design
 		}
 
 		Utils::ArchiveExtractor extractor(archivePath.string());
-		if (!extractor.Extract()) return false;
+		if (!extractor.Extract())
+		{
+			// stderr alongside the logger: the logger only drains its work
+			// queue after start(), which tests do not call (ENABLE_TEST_LOGGING
+			// is false), so a logerror-only trail is invisible in ctest output.
+			// The commercial Windows CI failure (run 47990361943) was exactly
+			// this blind spot: extraction died with no captured cause.
+			fprintf(stderr, "ExtractDesignArchive: extraction failed for [%s]\n", archivePath.string().c_str());
+			return false;
+		}
 
 		auto extracted = path(extractor.GetExtractionDirectory());
-		if (!exists(extracted)) return false;
+		if (!exists(extracted))
+		{
+			fprintf(stderr, "ExtractDesignArchive: extraction reported success but directory is missing [%s]\n", extracted.string().c_str());
+			return false;
+		}
 
 		extractedPath = extracted;
 
