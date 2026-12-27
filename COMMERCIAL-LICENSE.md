@@ -36,7 +36,7 @@ Active subscriptions include binary updates, CVE patches, and SBOM refreshes. Pa
 
 ## Compliance notes
 
-- **Export control:** OdbDesign is believed to be EAR99-classified mass-market software. Exports are subject to applicable export-control laws; the licensor screens counterparties against applicable denied-party lists before granting licenses.
+- **Export control:** Export classification of the commercial build will be confirmed in the MCLA. Exports are subject to applicable export-control laws; the licensor screens counterparties against applicable denied-party lists before granting licenses.
 - **Third-party components:** OdbDesign links permissively-licensed third-party libraries (e.g. libarchive, zlib, Crow, Protobuf, gRPC — see [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)). Their notices ship with every binary distribution.
 
 ## Contact
