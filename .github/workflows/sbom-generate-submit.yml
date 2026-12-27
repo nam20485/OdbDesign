@@ -3,6 +3,9 @@ name: SBOM Generate and Submit
 on:
   push:
     branches: [ "main", "release", "development", "staging", "nam20485" ]
+  # required check on these bases; push-only never reports on PR branches (e.g. dependabot)
+  pull_request:
+    branches: [ "development", "main", "release", "staging" ]
   workflow_dispatch:
 
 permissions:
