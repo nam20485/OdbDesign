@@ -3,6 +3,9 @@ name: SBOM Generate and Submit
 on:
   push:
     branches: [ "main", "release", "development", "staging", "nam20485" ]
+  # required check on these bases; push-only never reports on PR branches (e.g. dependabot)
+  pull_request:
+    branches: [ "development", "main", "release", "staging" ]
   workflow_dispatch:
 
 permissions:
@@ -32,6 +35,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 
       - name: SBOM Upload
+        # dependency submission needs contents:write; fork PR tokens are read-only
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         uses: advanced-security/spdx-dependency-submission-action@dc069b56ba31ce546dc419b549aceb808c632d9a # v0.0.1
         with:
             filePath: ${{ steps.sbom-generate.outputs.fileName }}
