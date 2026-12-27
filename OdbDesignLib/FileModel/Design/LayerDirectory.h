@@ -55,7 +55,7 @@ namespace Odb::Lib::FileModel::Design
 		ComponentsFile m_componentsFile;
 		FeaturesFile m_featuresFile;
 		AttrListFile m_attrListFile;
-		ToolsFile m_toolFile;
+		ToolsFile m_toolsFile;
 
 		// Shared body of to_protobuf() / to_protobuf_skeleton(); only the
 		// features-file serialization differs, keeping the skeleton

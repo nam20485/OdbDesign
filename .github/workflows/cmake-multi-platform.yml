@@ -11,20 +11,30 @@ on:
     branches: ["development", "staging", "main", "release", "nam20485"]
 
 concurrency:
-  # Group by head repo + branch instead of github.ref: a same-repo PR fires
-  # both the push lane (refs/heads/<branch>) and the pull_request lane
-  # (refs/pull/<n>/merge) for the same commit, and without a shared group
-  # neither the duplicate nor superseded runs of older commits are ever
-  # cancelled. Keying on the head branch makes the newest commit cancel
-  # older runs across both lanes; fork PRs stay isolated by their own repo
-  # full name. Required status checks only gate on the latest commit, which
-  # always gets a fresh run.
-  group: cmake-multi-platform-${{ github.event_name == 'pull_request' && format('{0}/{1}', github.event.pull_request.head.repo.full_name, github.head_ref) || format('{0}/{1}', github.repository, github.ref_name) }}
+  # Group by EVENT + head repo + branch. A same-repo PR fires both the push
+  # lane (refs/heads/<branch>) and the pull_request lane (refs/pull/<n>/merge)
+  # for the same commit. The two lanes must NOT cancel each other: a
+  # cancelled lane leaves CANCELLED check runs on the head commit, and
+  # GitHub can evaluate those as the effective result for required status
+  # check contexts — permanently blocking the PR even though the other lane
+  # completed green (promotion #632, 2026-11-18: every context had both a
+  # CANCELLED push-lane run and a SUCCESS PR-lane run; rollup = FAILURE).
+  # Within one lane, newer commits still cancel superseded runs. The PR-lane
+  # key uses the PR NUMBER (not head_ref): two sibling PRs from the same head
+  # branch (stacked promotions, e.g. nam20485 -> development and a direct
+  # nam20485 -> staging open at once) must not cancel each other's runs —
+  # that would recreate the CANCELLED-check-run deadlock within the PR lane.
+  # Fork PRs stay isolated by their own repo full name prefix. Cost: both
+  # lanes run to completion on promotion pushes (public repo, parallel,
+  # ~15 min each).
+  group: cmake-multi-platform-${{ github.event_name }}-${{ github.event_name == 'pull_request' && format('{0}/{1}', github.event.pull_request.head.repo.full_name, github.event.number) || format('{0}/{1}', github.repository, github.ref_name) }}
   cancel-in-progress: true
 
+# Least-privilege default: jobs escalate only what they need (Scorecard
+# Token-Permissions). packages:write for the NuGet binary-cache feed push and
+# checks:write for the test-reporter live at the job level below.
 permissions:
   contents: read
-  packages: write
 
 env:
   VCPKG_ROOT: ${{ github.workspace }}/vcpkg
@@ -35,9 +45,9 @@ env:
   VCPKG_COMMIT: 4f6d4ae8247b2dcae554555a135e52bb449dd524
   # Override vcpkg's default binary cache to a known path for actions/cache
   VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.vcpkg-binary-cache
-  # GitHub Packages NuGet feed URLs used for package source resolution and push/API key association.
+  # GitHub Packages NuGet feed URL (v3 index.json — used for reads AND pushes;
+  # the extensionless push URL is dead, see the config-generation step).
   FEED_URL: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
-  FEED_PUSH_URL: https://nuget.pkg.github.com/${{ github.repository_owner }}
   # support for GH dependency graph vcpkg integration
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   VCPKG_FEATURE_FLAGS: dependencygraph
@@ -56,15 +66,47 @@ env:
 
 jobs:
   build:
-    name: CMake-Multi-Platform-Build
+    # Explicit name template: a static job name gets ALL matrix keys
+    # auto-appended, and the nugetPluginPaths key (single space on Windows,
+    # the documented "no plugins" switch - see env below) leaked into the
+    # check name as "(windows-2022, x64-release,  )", which no longer matched
+    # the required-status-check context "(windows-2022, x64-release)" in
+    # rulesets 169324/169360 - permanently blocking development promotions
+    # (same failure class as the old linux-release context incident).
+    # Naming only os+preset keeps the check contexts stable regardless of
+    # auxiliary matrix keys.
+    name: CMake-Multi-Platform-Build (${{ matrix.os }}, ${{ matrix.preset }})
     runs-on: ${{ matrix.os }}
     permissions:
-      contents: write
-      checks: write
+      # NuGet binary-cache feed push (GitHub Packages)
       packages: write
+      # vcpkg dependency-graph submission (VCPKG_FEATURE_FLAGS=dependencygraph
+      # + GITHUB_TOKEN env) uses the Dependency Submission API
+      contents: write
+      # dorny/test-reporter creates check runs
+      checks: write
+    env:
+      # Disable NuGet credential-provider plugins — WINDOWS ONLY (empty on
+      # Unix via the matrix). On Windows nuget.exe, a single-space value is
+      # the documented "no plugins" switch: when a GitHub Packages request is
+      # challenged, nuget otherwise routes auth through any installed provider
+      # (runner images ship one; the old workflow also installed
+      # artifacts-credprovider), the provider demands INTERACTIVE auth, and
+      # nuget aborts without ever trying the config's credentials — observed
+      # live on the Windows leg: every push failed "Your request could not be
+      # authenticated… credential providers requested manual action" while the
+      # identical config worked on Linux/macOS. Under MONO the space is NOT a
+      # switch: nuget.exe validates it as a literal plugin path and fails
+      # every feed request with "The plugin file path ' ' is invalid" — which
+      # silently broke feed RESTORES on macOS (run 42722229213: 22 packages
+      # "Unable to find version" though present in the feed, full rebuild,
+      # then 409s re-pushing existing versions). So: " " on Windows, "" on
+      # Unix. Same trick as scripts/setup-vcpkg-cache.ps1 and
+      # docs/reference/vcpkg/localdev-gh-binary-cacheing.md.
+      NUGET_PLUGIN_PATHS: ${{ matrix.nugetPluginPaths }}
 
     strategy:
-      # Set fail-fast to false to ensure that feedback is delivered for all matrix combinations. Consider changing this to true when your workflow is stable.
+      # Set fail-fast to false to ensure that feedback is delivered for all matrix combinations. Consider changing to true when your workflow is stable.
       fail-fast: false
 
       matrix:
@@ -72,15 +114,18 @@ jobs:
           # Windows x64 Release
           - os: windows-2022
             preset: x64-release
+            nugetPluginPaths: " "
           # Linux x64 Release (upgraded to 24.04 for newer toolchain)
           # dynamic triplet: shared protobuf/gRPC runtime — the static
           # linux-release preset loads two protobuf copies and crashes
           # (see docs/completed/linux-dynamic-release-plan.md)
           - os: ubuntu-24.04
             preset: linux-dynamic-release
+            nugetPluginPaths: ""
           # MacOS x64 Release
           - os: macos-15
             preset: macos-release
+            nugetPluginPaths: ""
           # Linux mingw x64 Release
           # - os: ubuntu-22.04
           #   preset: linux-mingw-w64-release
@@ -123,8 +168,13 @@ jobs:
         run: brew install mono
         if: matrix.os == 'macos-15'
 
-      # Generate NuGet config with PAT for GitHub Packages binary cache
-      # Uses VCPKG_PAT_TOKEN secret for write access on trusted events
+      # Generate NuGet config for the GitHub Packages binary cache.
+      # Auth is the workflow's GITHUB_TOKEN, NOT a user PAT: packages created
+      # by GITHUB_TOKEN inherit the repository's visibility (public) and so
+      # are free, while PAT-pushed packages default to PRIVATE and refill the
+      # account's private-package quota — the 2026-02-14 → 2026-11-08 outage
+      # (every push 403'd "billing limit"). Fork PRs get a fork GITHUB_TOKEN:
+      # feed writes fail non-fatally there (same as the old empty-PAT case).
       # Note: The ${{ }} syntax is GitHub Actions expression interpolation, which happens
       # BEFORE the bash script runs. The 'EOF' heredoc marker is quoted only to prevent
       # bash variable interpolation; it does not affect GitHub Actions expression interpolation.
@@ -143,15 +193,18 @@ jobs:
             <packageSourceCredentials>
               <GitHubPackages>
                 <add key="Username" value="${{ env.USERNAME }}" />
-                <add key="ClearTextPassword" value="${{ secrets.VCPKG_PAT_TOKEN }}" />
+                <add key="ClearTextPassword" value="${{ secrets.GITHUB_TOKEN }}" />
               </GitHubPackages>
             </packageSourceCredentials>
             <apiKeys>
-              <add key="${{ env.FEED_URL }}" value="${{ secrets.VCPKG_PAT_TOKEN }}" />
-              <add key="${{ env.FEED_PUSH_URL }}" value="${{ secrets.VCPKG_PAT_TOKEN }}" />
+              <add key="${{ env.FEED_URL }}" value="${{ secrets.GITHUB_TOKEN }}" />
             </apiKeys>
             <config>
-              <add key="defaultPushSource" value="${{ env.FEED_PUSH_URL }}" />
+              <!-- defaultPushSource MUST be the v3 index.json URL: the
+                   extensionless form is rejected by GitHub's service for
+                   repository-less nupkgs (POC-validated 2026-11-08,
+                   docs/plan/vcpkg-github-packages-outage-fix.md §3 RC2). -->
+              <add key="defaultPushSource" value="${{ env.FEED_URL }}" />
               <add key="signatureValidationMode" value="accept" />
             </config>
           </configuration>
@@ -162,12 +215,12 @@ jobs:
           #   2. 'nugetconfig' = GitHub Packages NuGet feed (persistent, shared across branches/PRs)
           #      Survives actions/cache eviction, provides cross-branch sharing.
           #      All platforms readwrite: the feed is the only layer that outlives the
-          #      10 GB org actions/cache quota. Writes go through vcpkg's own nuget.exe
-          #      (mono on Unix) with the API key registered by the "Setup NuGet API
-          #      Key" step — previously Linux/macOS were read-only because that push
-          #      path was silently broken (its `mono $(which nuget)` found no binary
-          #      and `|| true` hid the failure, so the feed never accumulated
-          #      Linux/macOS packages and PR builds fell back to cold rebuilds).
+          #      10 GB org actions/cache quota. Push auth rides the config above
+          #      (GITHUB_TOKEN as ClearTextPassword/apiKey, index.json push source)
+          #      — validated end-to-end on ubuntu-24.04 + macos-15 runners
+          #      (2026-11-08, branch nam/vcpkg-cache-poc): vcpkg push + feed-only
+          #      restore round-trips pass on both OSes. Feed health is asserted
+          #      for real by vcpkg-cache-warm.yml's round-trip tripwire.
           # Note: The x-gha and actions backends were removed in vcpkg 2025+.
           # nugettimeout overrides vcpkg's default 100s NuGet CLI timeout (large packages need more time).
           # Note: nugettimeout must come BEFORE nugetconfig to be applied to it
@@ -186,7 +239,7 @@ jobs:
 
       - name: Restore vcpkg Binary Cache
         id: vcpkg-restore
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae  # v5.0.5
         with:
           path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
           # Canonical key (no run_id): one immutable entry per ABI generation
@@ -207,45 +260,14 @@ jobs:
           BYTES=$(du -sb "$VCPKG_DEFAULT_BINARY_CACHE" 2>/dev/null | cut -f1 || echo 0)
           echo "bytes=${BYTES:-0}" >> "$GITHUB_OUTPUT"
 
-      - name: Setup NuGet Credential Provider (Windows)
-        if: matrix.os == 'windows-2022'
-        shell: pwsh
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # Install Azure Artifacts credential provider for non-interactive NuGet auth
-          # The upstream bootstrap/install scripts call api.github.com anonymously, which
-          # 403s on shared runner egress IPs (60 req/hr per IP). Resolve and fetch the
-          # installer through the authenticated API, verify its digest, then patch its
-          # remaining release lookups to send the token too.
-          $apiHeaders = @{ Authorization = "Bearer $env:GITHUB_TOKEN"; Accept = "application/vnd.github+json" }
-          $release = Invoke-RestMethod -Headers $apiHeaders "https://api.github.com/repos/microsoft/artifacts-credprovider/releases/latest"
-          $installAsset = $release.assets | Where-Object { $_.name -eq "installcredprovider.ps1" }
-          if (!$installAsset) { throw "installcredprovider.ps1 asset missing from release $($release.tag_name)" }
-          Invoke-WebRequest -Headers @{ Authorization = "Bearer $env:GITHUB_TOKEN"; Accept = "application/octet-stream" } `
-            -Uri "https://api.github.com/repos/microsoft/artifacts-credprovider/releases/assets/$($installAsset.id)" `
-            -OutFile installcredprovider.ps1
-          if ($installAsset.digest -and $installAsset.digest.StartsWith("sha256:")) {
-            $expectedHash = $installAsset.digest.Substring(7)
-            $actualHash = (Get-FileHash installcredprovider.ps1 -Algorithm SHA256).Hash
-            if ($actualHash -ne $expectedHash) { throw "installcredprovider.ps1 hash mismatch: $actualHash != $expectedHash" }
-          }
-          (Get-Content installcredprovider.ps1 -Raw) `
-            -replace 'Invoke-WebRequest -UseBasicParsing', 'Invoke-WebRequest -UseBasicParsing -Headers @{ Authorization = "Bearer " + $env:GITHUB_TOKEN }' |
-            Set-Content installcredprovider.ps1
-          Invoke-Expression "& { $(Get-Content installcredprovider.ps1 -Raw) } -AddNetfx"
-          # Set environment variable to allow credential provider to work non-interactively
-          echo "NUGET_CREDENTIALPROVIDER_SESSIONTOKENCACHE_ENABLED=true" >> $env:GITHUB_ENV
-          # Set API key for NuGet push to GitHub Packages
-          # Only call setApiKey if the token is available (Dependabot PRs cannot access secrets)
-          $env:NUGET_API_KEY = "${{ secrets.VCPKG_PAT_TOKEN }}"
-          if ($env:NUGET_API_KEY) {
-            nuget setApiKey $env:NUGET_API_KEY -Source "${{ env.FEED_PUSH_URL }}" -NonInteractive
-          } else {
-            Write-Host "Skipping nuget setApiKey: VCPKG_PAT_TOKEN is not available (likely a Dependabot PR)"
-          }
-          # Also set in environment for vcpkg to use
-          echo "NUGET_API_KEY=${{ secrets.VCPKG_PAT_TOKEN }}" >> $env:GITHUB_ENV
+      # (The old "Setup NuGet Credential Provider (Windows)" step is REMOVED:
+      # its provider hijacked GitHub Packages auth on the Windows leg — on any
+      # auth challenge nuget.exe routed through the provider, which demanded
+      # interactive sign-in and aborted ("credential providers requested manual
+      # action"), never falling back to the config's credentials. Linux/macOS
+      # never had a provider and authenticate fine with the same config, and
+      # the job-level NUGET_PLUGIN_PATHS=" " above neutralizes any provider
+      # preinstalled on the runner image, making Windows identical.)
 
       #
       #   os != windows-2022 (i.e. Linux, MacOS)
@@ -256,6 +278,7 @@ jobs:
         # every package's ABI hash, so each image bump silently invalidated the
         # Windows binary cache. Cloning the pinned VCPKG_COMMIT keeps all three
         # platforms on identical tooling (and identical ABI).
+        shell: bash
         run: |
           git init "${{ env.VCPKG_ROOT }}"
           git -C "${{ env.VCPKG_ROOT }}" remote add origin https://github.com/Microsoft/vcpkg.git
@@ -264,29 +287,28 @@ jobs:
           # bootstrap-vcpkg.sh runs under Git Bash on Windows and downloads the
           # Windows vcpkg binary — one path for all three platforms. It takes no
           # flags (it rejected the cargo-culted "-noninteractive" with "Unknown
-          # argument" on every leg).
-          bash "${{ env.VCPKG_ROOT }}/bootstrap-vcpkg.sh"
+          # argument" on every leg). Its internal download retry window is ~20s,
+          # which a GitHub Releases CDN 504 blip easily outlasts (2026-11-09: all
+          # three legs died to `curl: (22) 504` on "Downloading vcpkg-glibc"),
+          # so retry with backoff — a completed bootstrap is idempotent to re-run.
+          attempts=0
+          until bash "${{ env.VCPKG_ROOT }}/bootstrap-vcpkg.sh"; do
+            attempts=$((attempts + 1))
+            if [ "$attempts" -ge 5 ]; then
+              echo "::error::bootstrap-vcpkg failed after $attempts attempts"
+              exit 1
+            fi
+            delay=$((attempts * 30))
+            echo "bootstrap attempt $attempts failed — retrying in ${delay}s"
+            sleep "$delay"
+          done
 
-      - name: Verify NuGet Feed Credentials (Non-Windows)
-        if: matrix.os != 'windows-2022'
-        shell: bash
-        env:
-          VCPKG_PAT: ${{ secrets.VCPKG_PAT_TOKEN }}
-        run: |
-          if [ -z "$VCPKG_PAT" ]; then
-            echo "VCPKG_PAT_TOKEN not available (fork PR?) — feed writes will be skipped by vcpkg"
-            exit 0
-          fi
-          # No setApiKey call is needed: the generated config already persists
-          # everything it would write — <packageSourceCredentials>
-          # ClearTextPassword for reads, <config> apiKey entries for both feed
-          # URLs, and defaultPushSource for vcpkg's pushes. Invoking nuget
-          # directly would additionally depend on mono, which is not installed
-          # on every runner image. Keep the fail-loudly intent instead: verify
-          # the write path is actually wired into the config vcpkg uses —
-          # the feed is the only cache layer surviving actions/cache eviction.
-          grep -q "ClearTextPassword" "$GITHUB_WORKSPACE/nuget.generated.config"
-          grep -q "defaultPushSource" "$GITHUB_WORKSPACE/nuget.generated.config"
+      # (The old "Verify NuGet Feed Credentials (Non-Windows)" step grepped
+      # nuget.generated.config for ClearTextPassword/defaultPushSource — it
+      # validated the config text, not the write path, and passed every run of
+      # the 9-month feed outage. Removed per the AGENTS.md ban on grep-style
+      # pseudo-validation; real feed-write detection is vcpkg-cache-warm.yml's
+      # round-trip tripwire.)
 
       - name: Install Ninja
         uses: seanmiddleditch/gha-setup-ninja@8b297075da4cd2a5f1fd21fe011b499edf06e9d2 # master
@@ -384,7 +406,7 @@ jobs:
         # on exact hits — steady-state runs then consume ZERO cache quota instead
         # of the old ~1.4 GB/run that evicted usable entries within hours.
         if: always() && steps.vcpkg-restore.outputs.cache-hit != 'true' && steps.cache-payload.outputs.big == 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae  # v5.0.5
         with:
           path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
           key: vcpkg-archives-${{ matrix.preset }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}-${{ env.VCPKG_COMMIT }}-${{ env.RUNNER_IMAGE_VERSION }}
@@ -394,7 +416,7 @@ jobs:
         # generation was incomplete (e.g. saved by a previously cancelled run).
         # Publish a suffixed copy so later prefix restores pick the complete one.
         if: always() && steps.vcpkg-restore.outputs.cache-hit == 'true' && steps.cache-payload.outputs.grew == 'true' && steps.cache-payload.outputs.big == 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae  # v5.0.5
         with:
           path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
           key: vcpkg-archives-${{ matrix.preset }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}-${{ env.VCPKG_COMMIT }}-${{ env.RUNNER_IMAGE_VERSION }}-${{ github.run_id }}
@@ -413,13 +435,23 @@ jobs:
           ODB_TEST_DATA_DIR: ${{github.workspace}}/OdbDesignTestData/TEST_DATA
           ODB_TEST_ENVIRONMENT_VARIABLE: ${{vars.ODB_TEST_ENVIRONMENT_VARIABLE}}
         run: ctest --test-dir ./out/build/${{matrix.preset}}/OdbDesignTests --output-log ${{github.workspace}}/testlog.txt --output-junit ${{github.workspace}}/testlog.xml --output-on-failure
-        # let the report step fail the job if it finds failed tests...
-        continue-on-error: true
+        # ctest's exit code gates the job directly (no continue-on-error):
+        # the test gate must not depend on the reporter's API round-trip.
 
-      # report test results
+      # Report test results — ANNOTATION ONLY. dorny's check-run API calls
+      # intermittently return HttpError: Not Found (4+ occurrences on
+      # 2026-11-18 across all three OS legs, on green test runs), which used
+      # to fail the job because this step carried the test gate. The gate now
+      # lives in CMake Test above; a reporter API failure must never fail a
+      # green build or poison a required check context.
       - name: Report Test Results
         uses: dorny/test-reporter@31a54ee7ebcacc03a09ea97a7e5465a47b84aea5 # v1.9.1
-        if: steps.cmake-test.outcome == 'success' || steps.cmake-test.outcome == 'failure'
+        # !cancelled() (no implicit success() conjunction): with the gate on
+        # CMake Test's exit code, a red run fails the job BEFORE this step —
+        # an outcome-only `if` would be skipped on failure and annotations
+        # would never appear on red runs, where they matter most.
+        if: ${{ !cancelled() }}
+        continue-on-error: true
         with:
           name: ${{ matrix.os }}_test-results
           path: ${{github.workspace}}/testlog.xml
@@ -435,11 +467,10 @@ jobs:
         # Push builds only, on the 5 CI branches. PR submissions would spam
         # the dashboard, and fork PRs have no business writing to it.
         # !cancelled() instead of the implicit success(): when tests fail,
-        # the "Report Test Results" step (fail-on-error: true) fails the job
-        # and a success()-conditioned step would be SKIPPED - the dashboard
-        # must receive failing builds too, they are the point of a CI
-        # dashboard. If the build itself failed, the submission attempt
-        # simply no-ops under continue-on-error.
+        # the "CMake Test" step fails the job and a success()-conditioned
+        # step would be SKIPPED - the dashboard must receive failing builds
+        # too, they are the point of a CI dashboard. If the build itself
+        # failed, the submission attempt simply no-ops under continue-on-error.
         if: github.event_name == 'push' && !cancelled()
         # Observability sink: a CDash outage or bad submission must never
         # fail a required status check.
@@ -483,10 +514,10 @@ jobs:
           # the linux-dynamic-release build; Dockerfile.prebuilt copies *.so*
           # -P preserves vcpkg's dev symlinks (libfoo.so -> libfoo.so.N -> real
           # file) so each lib ships once; zip -y below stores them as links
-          cp -P ./out/build/${{matrix.preset}}/vcpkg_installed/x64-linux-dynamic/lib/*.so* ${{env.ARTIFACTS_DIR}}
+          cp -P ./out/vcpkg_installed/x64-linux-dynamic/lib/*.so* ${{env.ARTIFACTS_DIR}}
           # OpenSSL 3 provider modules (resolved relative to libcrypto.so's dir);
           # mirrors the full Dockerfile's ossl-modules COPY
-          cp -r ./out/build/${{matrix.preset}}/vcpkg_installed/x64-linux-dynamic/lib/ossl-modules ${{env.ARTIFACTS_DIR}}/
+          cp -r ./out/vcpkg_installed/x64-linux-dynamic/lib/ossl-modules ${{env.ARTIFACTS_DIR}}/
           cd ${{env.ARTIFACTS_DIR}}
           zip -r -y ./artifacts-${{matrix.os}}.zip ./*.so* ./ossl-modules ./OdbDesignServer
 
